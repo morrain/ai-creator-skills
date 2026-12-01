@@ -16,10 +16,6 @@ _Avoid_: 时间线, 进度表
 根据脚本画面描述与 `character_ip.md` 规范在视频单元内部生成的视觉图片或动画片段，包含 IP 角色的具体动作场景。
 _Avoid_: 视频画面, 插图, 配图
 
-**合成渲染引擎 (Video Composite Engine)**:
-基于代码（如 FFmpeg）将 TTS 配音、字幕花字、各视频单元素材无缝拼接渲染为标准 MP4 视频的渲染器。
-_Avoid_: 视频剪辑软件, 导出器
-
 **IP 动作延续性 (IP Motion Continuity)**:
 在从已有长文+插图转化为视频讲解时，继承原正文插图中 IP Mascot（IP 角色，支持自定义路由加载）已经建立的物理隐喻和动作设定，使视频单元中的动作成为文章插图动作的自然延伸。
 _Avoid_: 角色重置, 动态重复
@@ -56,9 +52,9 @@ _Avoid_: 纯文本字幕, 忽略时间轴
 基于代码（如 FFmpeg `render_final_video.py --output-name "<article-title>" --fast-concat`）将已包含声音与字幕花字的各视频单元 MP4 片段执行纯视频 stream copy 缝合，导出成品 MP4 视频。因为字幕与音频已在单元视频渲染中固化，合成阶段不重新压制任何字幕与音轨（仅在有 `bgm.mp3` 时追加背景音乐混音）。
 _Avoid_: 视频剪辑软件, 导出器, 自动二次压字幕, 重算语音时间轴
 
-**全自动连续调度 (Full-Automation Orchestration Protocol)**:
-在无 `--interactive` 或显式人工审核指令时，Agent 自动贯穿执行“1.生成脚本 -> 2.生成语音 -> 3.生成单元分镜 -> 4.渲染各单元16:9与9:16视频 -> 5.纯视频拼接”的全部 5 个步骤，无需中途暂停等待用户人工 Confirm。
-_Avoid_: 机械卡点打断, 交互式卡死
+**双节点人工审核卡点调度 (Two-Gate Human Review Orchestration)**:
+视频编排流程（`workflow-video`）在 Step 1（剧本盲审后、落盘 `video_script.json` 前）与 Step 4（`unit_01` 首单元渲染审核及全量单元渲染终审）设置强制人工确认卡点；卡点之间（Step 2 配音、Step 3 分镜初始化、Step 4 批量渲染、Step 5 无损缝合）自动连续执行。
+_Avoid_: 机械卡点打断, 交互式卡死, 无审核全量直出
 
 
 

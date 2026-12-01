@@ -156,9 +156,9 @@ npx skills add morrain/ai-creator-skills --skill article-writer
 
 | 触发命令 | 技能目录 | 功能说明 | 交付产物 |
 | :--- | :--- | :--- | :--- |
-| **`/写文章 [主题]`** | [`skills/workflow-article`](skills/workflow-article/SKILL.md) | 联网检索事实，拟定大纲待人工确认，生成呼吸感排版文章正文。 | `./<主题目录>/outline.md`<br>`./<主题目录>/<文章标题>.md` |
+| **`/写文章 [主题]`** | [`skills/workflow-article`](skills/workflow-article/SKILL.md) | 联网检索事实，拟定大纲待人工确认，生成呼吸感排版文章正文，并提炼多平台封面配置。 | `./<主题目录>/outline.md`<br>`./<主题目录>/<文章标题>.md`<br>`./<主题目录>/assets/cover.md` |
 | **`/正文插图`** | [`skills/workflow-illustrations`](skills/workflow-illustrations/SKILL.md) | 提取文章核心金句与概念，设计认知隐喻配图方案与英文 Prompt。 | `./<主题目录>/assets/illustration_*.md`<br>`./<主题目录>/images/illustration_*.png` (确认后生成) |
-| **`/微信公众号`** | [`skills/workflow-weixin`](skills/workflow-weixin/SKILL.md) | 排版为微信专用离线 HTML 网页，自动消解表格与注入防擦除 CSS。 | `./<主题目录>/mp_article.html` |
+| **`/微信排版`** | [`skills/workflow-weixin`](skills/workflow-weixin/SKILL.md) | 排版为微信专用离线 HTML 网页，自动消解表格与注入防擦除 CSS。 | `./<主题目录>/mp_article.html` |
 | **`/海报`** | [`skills/workflow-poster`](skills/workflow-poster/SKILL.md) | 提取海报组图蓝图与版式，生成 3:4 生图配置与纯文本社媒文案。 | `./<主题目录>/assets/poster_*.md`<br>`./<主题目录>/poster_post.md`<br>`./<主题目录>/images/poster_*.png` (确认后生成) |
 | **`/讲解视频`** | [`skills/workflow-video`](skills/workflow-video/SKILL.md) | 提炼 4 轨剧本与 3 幕动态动作链，呈报剧本拆分方案经人工确认后落盘脚本，TTS 配音，派发 SubAgent 逐单元渲染 MP4 并经逐单元人工确认后，FFmpeg 极速缝合成品。 | `./<主题目录>/assets/video/video_script.json`<br>`./<主题目录>/assets/video/unit_XX/BRIEF.md`<br>`./<主题目录>/<文章标题>_9x16.mp4`<br>`./<主题目录>/<文章标题>_16x9.mp4` (按需生成) |
 | **`/workflow-learn [环节]`** | [`skills/workflow-learn`](skills/workflow-learn/SKILL.md) | 在人工卡点自动研判意见通用度并呈报提炼卡片，支持异步确认沉淀（亦支持 `/workflow-learn` 手动触发）。 | `./learnings/<phase>.md` (项目根目录) |
@@ -234,6 +234,7 @@ npx skills add morrain/ai-creator-skills --skill article-writer
 | **`illustration-designer`** | [`skills/illustration-designer/SKILL.md`](skills/illustration-designer/SKILL.md) | 单图视觉隐喻设计，提炼认知概念与低科技物件，设计 16:9 纯白背景与原生中文批注提示词。 |
 | **`wx-formatter`** | [`skills/wx-formatter/SKILL.md`](skills/wx-formatter/SKILL.md) | 微信公众号离线排版，套用防擦除视觉样式系统，自动消解表格为双色卡片，输出带视口的原生 HTML。 |
 | **`poster-designer`** | [`skills/poster-designer/SKILL.md`](skills/poster-designer/SKILL.md) | 手绘图文海报设计，匹配 10 大经典版式与莫兰迪配色，输出防乱码的 3:4 生图配置与极简社媒文案。 |
+| **`cover-designer`** | [`skills/cover-designer/SKILL.md`](skills/cover-designer/SKILL.md) | 自媒体爆款封面设计，按文风自适应 5 种美学画风，输出小红书 (3:4)、微信 (2.35:1) 与视频 (9:16) 多平台封面生图配置。 |
 | **`blind-reviewer`** | [`skills/blind-reviewer/SKILL.md`](skills/blind-reviewer/SKILL.md) | **通用自进化盲审引擎**，接收审查资产与规则路径，执行苛刻质检并输出二元裁决报告。 |
 | **`video-script-writer`** | [`skills/video-script-writer/SKILL.md`](skills/video-script-writer/SKILL.md) | 4 轨讲解剧本提炼，生成包含时间轴、口播文案、视觉描述与屏幕花字的 4 轨 `video_script.json`。 |
 | **`voiceover-generator`** | [`skills/voiceover-generator/SKILL.md`](skills/voiceover-generator/SKILL.md) | TTS 极速配音与字幕生成，默认使用免 Key Edge-TTS 导出口播 MP3、SRT 字幕与 `audio_meta.json` 时间轴。 |
@@ -286,17 +287,18 @@ ai-creator-skills/
 │   ├── illustration-designer/              # 3. 单图视觉隐喻设计
 │   ├── wx-formatter/                       # 4. 微信公众号排版
 │   ├── poster-designer/                    # 5. 手绘海报设计
-│   ├── blind-reviewer/                     # 6. 通用自进化盲审引擎
-│   ├── video-script-writer/                # 7. 4 轨讲解剧本提炼
-│   ├── voiceover-generator/                # 8. TTS 配音与字幕轴提取
-│   ├── video-storyboard-designer/          # 9. 视频单元 3 幕动作链与 HyperFrames BRIEF 契约
-│   ├── video-renderer/                     # 10. FFmpeg 视频拼接与 Sidechain Audio Ducking 混流
-│   ├── workflow-article/                   # 11. 写文章编排 Skill (/写文章)
-│   ├── workflow-illustrations/             # 12. 正文插图编排 Skill (/正文插图)
-│   ├── workflow-weixin/                    # 13. 微信排版编排 Skill (/微信公众号)
-│   ├── workflow-poster/                    # 14. 图文海报编排 Skill (/海报)
-│   ├── workflow-video/                     # 15. 讲解视频编排 Skill (/讲解视频)
-│   └── workflow-learn/                     # 16. 规则自进化编排 Skill (/workflow-learn)
+│   ├── cover-designer/                     # 6. 自媒体爆款封面设计
+│   ├── blind-reviewer/                     # 7. 通用自进化盲审引擎
+│   ├── video-script-writer/                # 8. 4 轨讲解剧本提炼
+│   ├── voiceover-generator/                # 9. TTS 配音与字幕轴提取
+│   ├── video-storyboard-designer/          # 10. 视频单元 3 幕动作链与 HyperFrames BRIEF 契约
+│   ├── video-renderer/                     # 11. FFmpeg 视频拼接与 Sidechain Audio Ducking 混流
+│   ├── workflow-article/                   # 12. 写文章编排 Skill (/写文章)
+│   ├── workflow-illustrations/             # 13. 正文插图编排 Skill (/正文插图)
+│   ├── workflow-weixin/                    # 14. 微信排版编排 Skill (/微信排版)
+│   ├── workflow-poster/                    # 15. 图文海报编排 Skill (/海报)
+│   ├── workflow-video/                     # 16. 讲解视频编排 Skill (/讲解视频)
+│   └── workflow-learn/                     # 17. 规则自进化编排 Skill (/workflow-learn)
 └── <topic-slug>/                           # 实例：主题文件目录 (拟定大纲时自动新建)
     ├── outline.md                          # 文章大纲
     ├── <topic-slug>.md                     # 文章正文
@@ -304,6 +306,7 @@ ai-creator-skills/
     ├── mp_article.html                     # 微信公众号离线网页
     ├── poster_post.md                      # 社媒纯文本文案
     ├── assets/                             # 生图提示词配置文件与视频资产
+    │   ├── cover.md                        # 多平台爆款封面配置文件
     │   ├── illustration_1.md               # 插图 1 配置文件
     │   ├── poster_1.md                     # 海报 1 配置文件
     │   ├── poster_2.md                     # 海报 2 配置文件
