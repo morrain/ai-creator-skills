@@ -24,7 +24,7 @@
 
 * **⚡ 100% Agent Skills 架构设计**：底层原子技能 (`skills/<atomic>`) 纯粹无状态、零依赖，可拆分单独安装；上层编排技能 (`skills/workflow-<name>`) 采用渐进式上下文加载 (`references/`) 极小化 Token 消耗，串联检索、编排、盲审与人审卡点。
 * **🔍 独立 SubAgent 盲审引擎 (`blind-reviewer`)**：打破“AI 既当作者又当裁判”的自夸误区，启动独立审稿子进程进行苛刻质检与诊断打回。
-* **🧠 审稿规则自进化机制 (`/workflow-learn`)**：自动搜集最近一轮审核中的意见归纳，呈报带编号候选条目供主编选择，所选规则精准沉淀至项目规范，实现“精准关卡控制与规则自进化”。
+* **🧠 审稿规则自进化机制 (`workflow-learn`)**：在人工卡点自动研判修改意见通用度，非阻断呈报提炼卡片，经主编确认后沉淀至项目规范 (`./learnings/`)，让盲审标准精准自进化。
 * **🎨 离线美学排版系统**：提供微信公众号离线 HTML 防擦除视觉系统、以及防乱码的 3:4 莫兰迪手绘社媒海报套件。
 
 ---
@@ -161,7 +161,7 @@ npx skills add morrain/ai-creator-skills --skill article-writer
 | **`/微信公众号`** | [`skills/workflow-weixin`](skills/workflow-weixin/SKILL.md) | 排版为微信专用离线 HTML 网页，自动消解表格与注入防擦除 CSS。 | `./<主题目录>/mp_article.html` |
 | **`/海报`** | [`skills/workflow-poster`](skills/workflow-poster/SKILL.md) | 提取海报组图蓝图与版式，生成 3:4 生图配置与纯文本社媒文案。 | `./<主题目录>/assets/poster_*.md`<br>`./<主题目录>/poster_post.md`<br>`./<主题目录>/images/poster_*.png` (确认后生成) |
 | **`/讲解视频`** | [`skills/workflow-video`](skills/workflow-video/SKILL.md) | 提炼 4 轨剧本与 3 幕动态动作链，呈报剧本拆分方案经人工确认后落盘脚本，TTS 配音，派发 SubAgent 逐单元渲染 MP4 并经逐单元人工确认后，FFmpeg 极速缝合成品。 | `./<主题目录>/assets/video/video_script.json`<br>`./<主题目录>/assets/video/unit_XX/BRIEF.md`<br>`./<主题目录>/<文章标题>_9x16.mp4`<br>`./<主题目录>/<文章标题>_16x9.mp4` (按需生成) |
-| **`/workflow-learn [环节]`** | [`skills/workflow-learn`](skills/workflow-learn/SKILL.md) | 搜集最近一轮审核意见归纳供用户选择，将所选规则沉淀至对应的审稿规则库。 | `./learnings/<phase>.md` (项目根目录) |
+| **`/workflow-learn [环节]`** | [`skills/workflow-learn`](skills/workflow-learn/SKILL.md) | 在人工卡点自动研判意见通用度并呈报提炼卡片，支持异步确认沉淀（亦支持 `/workflow-learn` 手动触发）。 | `./learnings/<phase>.md` (项目根目录) |
 
 ---
 
@@ -176,12 +176,12 @@ npx skills add morrain/ai-creator-skills --skill article-writer
    - 执行 `/正文插图` 或 `/海报` 时，**默认只生成提示词配置文件**（`assets/*.md`），不直接消耗算力 / API 配额。
    - 当你预览配置文件满意后，回复 **“开始生图”** 显式指令，系统才会批量渲染图片。
 3. **审稿规则自进化与反哺**：
-   - 每次产物生成或审核后，在对话框回复 **`/workflow-learn`**。
-   - 系统会自动搜集最近一轮审核中的意见归纳，呈报带编号候选清单供你选择，仅将你选中的偏好沉淀落盘至 `./learnings/<phase_id>.md`，实现精准规则进击！
+   - 在人审卡点提出修改意见后，系统自动研判意见通用度，并在回复末尾附加 `💡 【自进化规则提炼卡片】`（不阻断主流程）。
+   - 回复 **“确认沉淀”** 或 **“同意”** 即可异步静默落盘至 `./learnings/<phase_id>.md`（亦可随时发送 `/workflow-learn` 手动触发归纳）。
 
 ---
 
-## 🧠 审稿规则自进化机制 (`/workflow-learn`)
+## 🧠 审稿规则自进化机制 (workflow-learn)
 
 为了解决 AI 创作中“重复踩坑”、“不长记性”的痛点，套件内置了**分环节审稿规则自进化机制**，实现“主编审查一次，AI 盲审精准记住”的品质进化闭环：
 
@@ -197,12 +197,12 @@ npx skills add morrain/ai-creator-skills --skill article-writer
 │  2. 主编人工精修与反馈 (Human Review)                                            │
 │  - 主编对生成的产物（大纲、正文、插图提示词、微信HTML、海报文案）进行修改批注    │
 └────────────────────────────────────────┬─────────────────────────────────────────┘
-                                         │ 在对话框中回复 /workflow-learn
+                                         │ 自动研判意见通用度 & 呈现提炼卡片
                                          ▼
 ┌──────────────────────────────────────────────────────────────────────────────────┐
-│  3. 意见归纳与交互选择 (Recent Feedback & User Selection)                       │
-│  - 系统自动搜集最近一轮审核中的意见归纳，呈报带编号的规则候选清单                 │
-│  - 由主编回复编号勾选需要沉淀的条目，所选规则增量落盘至 `./learnings/<phase_id>.md`│
+│  3. 智能研判与交互确认 (Auto Evaluation & Non-blocking Confirmation)             │
+│  - 系统隐式研判修改意见通用度，并在回复尾部呈报 `💡 【自进化规则提炼卡片】`          │
+│  - 主编回复“确认沉淀”或“同意”，规则异步静默落盘至 `./learnings/<phase_id>.md`    │
 │  - 以后每次盲审该环节时，SubAgent 自动吸收主编选中的新偏好，实现精准自进化！     │
 └──────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -263,7 +263,7 @@ ai-creator-skills/
 ├── README.md                               # 本文档
 ├── character_ip.md                         # (可选) 项目级自定义 IP 规范模板 (小智 Mascot 预置)
 ├── showcase/                               # 真实案例素材（认知隐喻配图 & 莫兰迪海报展示）
-├── learnings/                              # (动态按需生成) 首次人审运行 /workflow-learn 后自动创建的分环节自进化审稿规则库
+├── learnings/                              # (动态按需生成) 首次人审沉淀或运行 /workflow-learn 后自动创建的分环节自进化审稿规则库
 │   ├── article_outline.md                  # 文章大纲自进化规则
 │   ├── article_content.md                  # 文章正文自进化规则
 │   ├── illustrations.md                    # 正文插图自进化规则

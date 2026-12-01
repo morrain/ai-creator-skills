@@ -17,6 +17,7 @@
 3. **全文深度消化**：通读 `<article-slug>.md` 全文，解析核心痛点、认知演进与底层业务/技术机制，提炼 4-8 个深度认知锚点（强制包含所有代码块图表），严禁脱离全文上下文孤立提炼锚点。
 4. 调度原子技能 `illustration-designer` 生成构图与双语 Prompt，存盘 `assets/illustration_N.md`。
 5. 唤起 `blind-reviewer` SubAgent（读取 `./learnings/illustrations.md` 若存在），审查通过后呈报列表与可点击链接。
+   - 若主编在审查时提出构图/风格调整意见，Agent **自动运行通用度研判**。若提炼出通用视觉美学/构图规则，在回复末尾附加 `💡 【自进化规则提炼卡片】`（目标 `./learnings/illustrations.md`），支持异步确认沉淀。
 
 ---
 
@@ -25,3 +26,4 @@
 - 用户回复“开始生图/生成图片”时触发：
 1. 遍历 `assets/illustration_1.md ~ N.md` 提取 `🟢 英文生图版 Prompt`。
 2. 调用 `generate_image` 工具渲染 16:9 图片保存至 `./<article-slug>/images/illustration_N.png`。
+3. 渲染交付后若有偏好反馈，自动研判通用性并提供非阻断沉淀卡片。
