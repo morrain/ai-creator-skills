@@ -14,7 +14,7 @@
    - 若结论为 `[REJECT]`，针对性修正大纲草案直至 `[PASS]`（上限 8 次）。
 
 4. **创建主题工作区与强制落盘归档**：
-   - 大纲 `[PASS]` 后，在根目录下新建 `./<article-slug>/` 目录。
+   - 大纲 `[PASS]` 后，在根目录下新建 `./<article-slug>/` 目录。**命名铁律**：`<article-slug>` 必须带上当天日期前缀，采用 **`YYYY-MM-DD-<topic-slug>`** 格式（例如 `2026-12-02-ai-agent-memory`）。
    - **前置归档**：将盲审通过的大纲全量原文存盘为固定的 `./<article-slug>/outline.md`。
 
 5. **全量呈报原文与人工 Gate 卡点**：

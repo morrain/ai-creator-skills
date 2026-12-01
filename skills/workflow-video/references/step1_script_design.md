@@ -4,8 +4,8 @@
 
 1. **输入解析与短路模式识别**：
    - 解析命令行参数 `/讲解视频 [文章路径或主题] [--engine flow|hyperframes] [--aspect 9:16|16:9]`（默认 `--engine flow`、`--aspect 9:16`）。
-   - 若传入已有主题目录或文章路径（如 `./<article-slug>/<article-slug>.md`），进入**模式 1 (文章转视频)**。
-   - 若传入纯主题字符串（如 `Vue 3.5 响应式原理`），进入**模式 2 (独立主题创作)**。
+   - 若传入已有主题目录或文章路径（如 `./<article-slug>/<article-slug>.md`），进入**模式 1 (文章转视频)**，沿用已有 `<article-slug>` 目录。
+   - 若传入纯主题字符串（如 `Vue 3.5 响应式原理`），进入**模式 2 (独立主题创作)**。新建目录 `./<article-slug>/` 时，`<article-slug>` 必须带上当天日期前缀，采用 **`YYYY-MM-DD-<topic-slug>`** 格式（例如 `2026-12-02-vue-reactivity`）。
    - **Flow 引擎时长约束（默认）**：当使用默认 `--engine flow` 时，向 `video-script-writer` 透传 `engine: flow`，强制每个单元时长 $\le 10$ 秒（1 单元 = 1 Veo/Omni Flash 镜头）。
    - **低密度视觉排版规程（`--engine hyperframes`）**：若显式指定 `--engine hyperframes`，`BRIEF.md` 不填写 `style_preset` 字段，严格遵循低密度呼吸感规程（70%+ 留白空间，一屏仅表达 1 个核心结论，单切片活跃元素 $\le 5$）。
 

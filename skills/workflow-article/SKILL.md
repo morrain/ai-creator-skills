@@ -18,6 +18,7 @@ description: 深入探讨类长文写作工作流。当用户发送 /写文章 �
    - 阶段二（正文阶段）：重读 `outline.md` ➔ 展开正文 ➔ SubAgent 盲审 ➔ 落盘 `<article-slug>.md` ➔ **暂停等待用户确认 [通过/设计封面]**。
    - 阶段三（封面阶段）：重读正文定稿 ➔ 调度 `cover-designer` ➔ 落盘 `assets/cover.md` ➔ **按需触发 `generate_image` 生图**。
 3. **磁盘文件最高事实源**：每次切入新阶段前，强制显式调用 `view_file` 重新读取磁盘上的源文件，绝不复用 Memory 缓存。
+4. **主题工作区日期命名规范**：新建主题工作区 `./<article-slug>/` 时，`<article-slug>` 必须以当天日期为前缀，采用 **`YYYY-MM-DD-<topic-slug>`** 格式（如 `2026-12-02-ai-agent-memory`），便于按时间归档与防重名。
 
 ---
 
