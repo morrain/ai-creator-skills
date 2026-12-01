@@ -22,7 +22,7 @@ description: 知识总结与社媒海报生成工作流。当用户发送 /海�
 ## 阶段流程与 Reference 映射
 
 详细步骤说明与版式映射表请参阅：
-[references/stage_details.md](file:///Users/morrain/Documents/codes/ai-creator-skills/skills/workflow-poster/references/stage_details.md)
+[references/stage_details.md](references/stage_details.md)
 
 1. **阶段一（蓝图提炼）**：读取文章与插图，规划 N 张卡片与版式，唤起 `blind-reviewer` 审稿蓝图。
 2. **阶段二（配置生成）**：并发调度 `poster-designer` 提炼卡片，唤起 SubAgent 审查，落盘 `./<article-slug>/assets/poster_1.md ~ poster_N.md`。

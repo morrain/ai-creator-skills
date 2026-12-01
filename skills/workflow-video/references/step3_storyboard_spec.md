@@ -1,6 +1,12 @@
 # Step 3: 逐单元设计分镜契约与初始化工程 (Design Storyboard & Unit Workspaces)
 
-## 详细规程与初始化契约
+> **引擎分叉**：默认使用 **Google Flow 引擎 (`--engine flow`)**，执行下方 **B. Google Flow 引擎规程**；若显式指定 `--engine hyperframes`，执行 **A. HyperFrames 引擎规程**。
+
+---
+
+## A. HyperFrames 引擎规程（`--engine hyperframes`）
+
+### 详细规程与初始化契约
 
 1. **调度原子技能 `video-storyboard-designer` 提炼单元契约**：
    - 扫描正文插图描述（若存在），提取静态物理隐喻。
@@ -25,3 +31,18 @@
 
 5. **跨阶段上下文轻量化隔离规程 (Cross-Stage Context Pruning Mandate)**：
    - 完成全部单元脚手架初始化与 `BRIEF.md` 落盘后，**主 Agent 仅保留 `metadata` 视觉代币、`units` 映射表及当前 Batch 状态**，清理 Step 1 阶段解析原始大段文章的中间历史，以最极简状态切入 Step 4 逐单元批次渲染与人工审核。
+
+---
+
+## B. Google Flow 引擎规程（默认 `--engine flow`）
+
+1. **调度原子技能 `flow-video`（阶段 A）**：
+   - 读取 `skills/flow-video/SKILL.md` 与 `skills/flow-video/references/flow_prompt_guide.md`。
+   - 校验每单元真实配音时长 $A_i \le 10.5\text{s}$，按 4s / 6s / 8s / 10s 映射 `flow_duration_tier`。
+2. **生成 IP 定妆参考图 (`mascot_ref.png`)**：
+   - 按 `character_ip.md` 优先级解析 IP 描述，调用 `generate_image` 生成固定角色参考图并保存至 `./<article-slug>/assets/video/mascot_ref.png`（若已存在则复用）。
+3. **初始化单元工作区与落盘 `FLOW_BRIEF.md`**：
+   - 为每个 `unit_XX` 创建 `./<article-slug>/assets/video/unit_XX/public/`，拷贝 `audio.mp3` 与 `timestamps.json`。
+   - 落盘 `./<article-slug>/assets/video/unit_XX/FLOW_BRIEF.md`（含 `audio_duration`、`flow_duration_tier`、`aspect`、`ingredient_ref`、`prompt_en`）。
+4. **⚠️ Flow 配额前置确认卡点 (Credit Gate)**：
+   - 在启动 `browser` SubAgent 消耗 Google Flow 生成配额之前，**暂停并向主编呈报 `mascot_ref.png` 与各单元 `FLOW_BRIEF.md` 摘要**，等待主编回复“确认”或“开始生成”后再进入 Step 4。

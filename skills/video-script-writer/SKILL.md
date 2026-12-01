@@ -12,8 +12,9 @@ description: 4 轨动画讲解视频剧本提炼技能。当需要将文章正�
 ## 核心设计原则 (Core Principles)
 
 1. **单点输入与无状态提炼 (Stateless Script Output)**：
-   - 技能接收文章 Markdown 文本或知识主题名称，以及模式参数（`mode: article_derived` 或 `mode: standalone_topic`）。
+   - 技能接收文章 Markdown 文本或知识主题名称，以及模式参数（`mode: article_derived` 或 `mode: standalone_topic`）和可选引擎参数（`engine: flow` 默认，或 `engine: hyperframes`）。
    - 纯粹处理文本逻辑并返回标准的 4 轨 JSON 剧本，零主题工作区存盘与文件流转依赖。
+   - **当 `engine: flow`（默认）时（1 单元 = 1 Veo/Omni Flash 镜头硬约束）**：每个单元的 `duration_seconds` **必须严格控制在 $\le 10$ 秒**（建议 4–10 秒，匹配 Google Flow 4s/6s/8s/10s 离散档位）；`visual_prompt` 与 `ip_action` 侧重镜头景别、运镜方向与 IP 角色物理动作（不依赖 SVG DOM ID）。
 2. **4 轨解耦结构 (Four-Track Script Schema)**：
    - 每个视频单元解耦为 4 个独立轨道：
      - `time_code` & `duration_seconds`: 单元编号与精准预估时长（单位：秒）。

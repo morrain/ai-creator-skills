@@ -160,7 +160,7 @@ npx skills add morrain/ai-creator-skills --skill article-writer
 | **`/正文插图`** | [`skills/workflow-illustrations`](skills/workflow-illustrations/SKILL.md) | 提取文章核心金句与概念，设计认知隐喻配图方案与英文 Prompt。 | `./<主题目录>/assets/illustration_*.md`<br>`./<主题目录>/images/illustration_*.png` (确认后生成) |
 | **`/微信排版`** | [`skills/workflow-weixin`](skills/workflow-weixin/SKILL.md) | 排版为微信专用离线 HTML 网页，自动消解表格与注入防擦除 CSS。 | `./<主题目录>/mp_article.html` |
 | **`/海报`** | [`skills/workflow-poster`](skills/workflow-poster/SKILL.md) | 提取海报组图蓝图与版式，生成 3:4 生图配置与纯文本社媒文案。 | `./<主题目录>/assets/poster_*.md`<br>`./<主题目录>/poster_post.md`<br>`./<主题目录>/images/poster_*.png` (确认后生成) |
-| **`/讲解视频`** | [`skills/workflow-video`](skills/workflow-video/SKILL.md) | 提炼 4 轨剧本与 3 幕动态动作链，呈报剧本拆分方案经人工确认后落盘脚本，TTS 配音，派发 SubAgent 逐单元渲染 MP4 并经逐单元人工确认后，FFmpeg 极速缝合成品。 | `./<主题目录>/assets/video/video_script.json`<br>`./<主题目录>/assets/video/unit_XX/BRIEF.md`<br>`./<主题目录>/<文章标题>_9x16.mp4`<br>`./<主题目录>/<文章标题>_16x9.mp4` (按需生成) |
+| **`/讲解视频`** | [`skills/workflow-video`](skills/workflow-video/SKILL.md) | 提炼 4 轨剧本，支持 `--engine hyperframes`（矢量动画）与 `--engine flow`（Google AI Flow）双引擎逐单元生成，最终 FFmpeg 极速缝合成品。 | `./<主题目录>/assets/video/video_script.json`<br>`./<主题目录>/assets/video/unit_XX/BRIEF.md` (或 `FLOW_BRIEF.md`)<br>`./<主题目录>/<文章标题>_9x16.mp4`<br>`./<主题目录>/<文章标题>_16x9.mp4` (按需生成) |
 | **`/workflow-learn [环节]`** | [`skills/workflow-learn`](skills/workflow-learn/SKILL.md) | 在人工卡点自动研判意见通用度并呈报提炼卡片，支持异步确认沉淀（亦支持 `/workflow-learn` 手动触发）。 | `./learnings/<phase>.md` (项目根目录) |
 
 ---
@@ -239,6 +239,7 @@ npx skills add morrain/ai-creator-skills --skill article-writer
 | **`video-script-writer`** | [`skills/video-script-writer/SKILL.md`](skills/video-script-writer/SKILL.md) | 4 轨讲解剧本提炼，生成包含时间轴、口播文案、视觉描述与屏幕花字的 4 轨 `video_script.json`。 |
 | **`voiceover-generator`** | [`skills/voiceover-generator/SKILL.md`](skills/voiceover-generator/SKILL.md) | TTS 极速配音与字幕生成，默认使用免 Key Edge-TTS 导出口播 MP3、SRT 字幕与 `audio_meta.json` 时间轴。 |
 | **`video-storyboard-designer`** | [`skills/video-storyboard-designer/SKILL.md`](skills/video-storyboard-designer/SKILL.md) | 视频单元需求构建，推演 3 幕动态动作链 (Hook ➔ Action ➔ Delivery) 并输出 HyperFrames `BRIEF.md` 契约。 |
+| **`flow-video`** | [`skills/flow-video/SKILL.md`](skills/flow-video/SKILL.md) | Google AI Flow 视频生成与单元级音画字幕固化，输出自包含 `unit_XX_<aspect>.mp4` 契约。 |
 | **`video-renderer`** | [`skills/video-renderer/SKILL.md`](skills/video-renderer/SKILL.md) | 视频无损拼接与混流，使用 FFmpeg 快速拼合视频单元片段，混入配音与 BGM 并应用 Sidechain Audio Ducking。 |
 
 ---
@@ -292,13 +293,14 @@ ai-creator-skills/
 │   ├── video-script-writer/                # 8. 4 轨讲解剧本提炼
 │   ├── voiceover-generator/                # 9. TTS 配音与字幕轴提取
 │   ├── video-storyboard-designer/          # 10. 视频单元 3 幕动作链与 HyperFrames BRIEF 契约
-│   ├── video-renderer/                     # 11. FFmpeg 视频拼接与 Sidechain Audio Ducking 混流
-│   ├── workflow-article/                   # 12. 写文章编排 Skill (/写文章)
-│   ├── workflow-illustrations/             # 13. 正文插图编排 Skill (/正文插图)
-│   ├── workflow-weixin/                    # 14. 微信排版编排 Skill (/微信排版)
-│   ├── workflow-poster/                    # 15. 图文海报编排 Skill (/海报)
-│   ├── workflow-video/                     # 16. 讲解视频编排 Skill (/讲解视频)
-│   └── workflow-learn/                     # 17. 规则自进化编排 Skill (/workflow-learn)
+│   ├── flow-video/                         # 11. Google AI Flow 视频生成与单元级音画字幕固化
+│   ├── video-renderer/                     # 12. FFmpeg 视频拼接与 Sidechain Audio Ducking 混流
+│   ├── workflow-article/                   # 13. 写文章编排 Skill (/写文章)
+│   ├── workflow-illustrations/             # 14. 正文插图编排 Skill (/正文插图)
+│   ├── workflow-weixin/                    # 15. 微信排版编排 Skill (/微信排版)
+│   ├── workflow-poster/                    # 16. 图文海报编排 Skill (/海报)
+│   ├── workflow-video/                     # 17. 讲解视频编排 Skill (/讲解视频)
+│   └── workflow-learn/                     # 18. 规则自进化编排 Skill (/workflow-learn)
 └── <topic-slug>/                           # 实例：主题文件目录 (拟定大纲时自动新建)
     ├── outline.md                          # 文章大纲
     ├── <topic-slug>.md                     # 文章正文

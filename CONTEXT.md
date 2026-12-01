@@ -56,5 +56,21 @@ _Avoid_: 视频剪辑软件, 导出器, 自动二次压字幕, 重算语音时�
 视频编排流程（`workflow-video`）在 Step 1（剧本盲审后、落盘 `video_script.json` 前）与 Step 4（`unit_01` 首单元渲染审核及全量单元渲染终审）设置强制人工确认卡点；卡点之间（Step 2 配音、Step 3 分镜初始化、Step 4 批量渲染、Step 5 无损缝合）自动连续执行。
 _Avoid_: 机械卡点打断, 交互式卡死, 无审核全量直出
 
+**视频渲染引擎 (Video Render Engine)**:
+`workflow-video` 在 Step 3 与 Step 4 可选的底层视频生成后端，目前支持 `hyperframes`（本地 SVG + GSAP 矢量代码渲染）与 `flow`（基于 Google AI Flow Web 端 Veo/Imagen 的生成式视频渲染）。
+_Avoid_: 视频软件, 导出模式
+
+**视觉参考资产 (Visual Ingredient)**:
+在 `flow` 引擎模式下，基于 `character_ip.md` 预先生成的固定角色定妆/三视图（如 `mascot_ref.png`），作为 Google Flow `Ingredients to Video` 的输入参考图，以锁定跨单元的 IP 角色外观一致性。
+_Avoid_: 矢量骨架, 随便找的图
+
+**原生未对齐片段 (Raw Flow Clip)**:
+由 Google Flow 生成并下载的原始单元视频文件（`unit_XX_raw.mp4`），其时长为 Veo 离散生成时长且未包含 Edge-TTS 口播音轨与单元字幕。
+_Avoid_: 成品单元视频, 未剪辑素材
+
+**单元级音画字幕固化 (Per-Unit Audio & Subtitle Baking)**:
+在 `flow` 引擎的 Step 4 单元后处理阶段，将原生未对齐片段与对应 `unit_XX.mp3` 实际时长对齐、替换音轨并烧录单元局部 ASS 字幕，输出与 HyperFrames 契约完全一致的自包含 `unit_XX_<aspect>.mp4`。
+_Avoid_: 全局重编码, 末尾统一压字幕
+
 
 

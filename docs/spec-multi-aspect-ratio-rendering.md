@@ -56,4 +56,4 @@ Implement multi-aspect ratio progressive rendering in the explainer video pipeli
 
 ## Further Notes
 
-- Architecture decision recorded in [0002-multi-aspect-ratio-video-pipeline.md](file:///Users/morrain/Documents/codes/ai-creator-skills/docs/adr/0002-multi-aspect-ratio-video-pipeline.md).
+- Architecture decision recorded in [0002-multi-aspect-ratio-video-pipeline.md](adr/0002-multi-aspect-ratio-video-pipeline.md).

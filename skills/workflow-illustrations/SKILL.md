@@ -22,7 +22,7 @@ description: 正文认知隐喻插图设计工作流。当用户发送 /正文�
 ## 阶段流程与 Reference 映射
 
 详细规程与步骤细节请参阅：
-[references/stage_details.md](file:///Users/morrain/Documents/codes/ai-creator-skills/skills/workflow-illustrations/references/stage_details.md)
+[references/stage_details.md](references/stage_details.md)
 
 1. **阶段一（配置生成与盲审）**：读取文章与 IP 规范，提炼认知锚点，调度 `illustration-designer`，盲审落盘 `assets/illustration_N.md`，呈报列表。
 2. **阶段二（按需生图）**：用户回复“开始生图”后，提取英文 Prompt 并调用 `generate_image` 保存图片至 `images/illustration_N.png`。

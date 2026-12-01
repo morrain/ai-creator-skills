@@ -24,7 +24,7 @@ description: 深入探讨类长文写作工作流。当用户发送 /写文章 �
 ## 阶段流程与 Reference 映射
 
 详细步骤说明、SubAgent 盲审规程与人工确认提示词请参阅：
-[references/stage_details.md](file:///Users/morrain/Documents/codes/ai-creator-skills/skills/workflow-article/references/stage_details.md)
+[references/stage_details.md](references/stage_details.md)
 
 1. **阶段一（大纲）**：调用 `search_web`，使用 `article-writer` (mode: outline) 拟定大纲，盲审通过后存盘 `./<article-slug>/outline.md`，呈现全量原文，**暂停等待确认**。
 2. **阶段二（正文）**：使用 `view_file` 重新读取磁盘 `outline.md`，使用 `article-writer` (mode: full_article) 展开正文，盲审通过后存盘 `./<article-slug>/<article-slug>.md`，**暂停等待确认**。

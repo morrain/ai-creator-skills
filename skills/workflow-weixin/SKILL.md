@@ -21,7 +21,7 @@ description: 微信公众号富文本排版工作流。当用户发送 /微信�
 ## 阶段流程与 Reference 映射
 
 详细步骤说明与卡片样式说明请参阅：
-[references/stage_details.md](file:///Users/morrain/Documents/codes/ai-creator-skills/skills/workflow-weixin/references/stage_details.md)
+[references/stage_details.md](references/stage_details.md)
 
 1. 读取正文与插图，调度 `wx-formatter` 转换为离线 HTML。
 2. 唤起 `blind-reviewer` 审查零表格、零文案修改与草稿防擦除白名单。

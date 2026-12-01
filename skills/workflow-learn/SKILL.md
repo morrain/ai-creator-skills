@@ -24,7 +24,7 @@ description: 审稿规则自动研判与自进化沉淀 Protocol。在人工审�
 ## 阶段流程与 Reference 映射
 
 详细步骤说明、通用度研判算法与 `phase_id` 路由表请参阅：
-[references/stage_details.md](file:///Users/morrain/Documents/codes/ai-creator-skills/skills/workflow-learn/references/stage_details.md)
+[references/stage_details.md](references/stage_details.md)
 
 1. **步骤一 (自动研判)**：在人审节点识别 `phase_id`，对比磁盘最新文件与修饰意见，运行通用度研判算法。
 2. **步骤二 (非阻断卡片呈报)**：若存在通用标准，在回复尾部呈现 `💡 【自进化规则提炼卡片】`。
