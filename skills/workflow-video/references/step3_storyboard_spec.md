@@ -39,10 +39,12 @@
 1. **调度原子技能 `flow-video`（阶段 A）**：
    - 读取 `skills/flow-video/SKILL.md` 与 `skills/flow-video/references/flow_prompt_guide.md`。
    - 校验每单元真实配音时长 $A_i \le 10.5\text{s}$，按 4s / 6s / 8s / 10s 映射 `flow_duration_tier`。
-2. **生成 IP 定妆参考图 (`mascot_ref.png`)**：
+2. **生成 IP 定妆参考图 (`mascot_ref.png`) & 初始化单元目录**：
    - 按 `character_ip.md` 优先级解析 IP 描述，调用 `generate_image` 生成固定角色参考图并保存至 `./<article-slug>/assets/video/mascot_ref.png`（若已存在则复用）。
-3. **初始化单元工作区与落盘 `FLOW_BRIEF.md`**：
    - 为每个 `unit_XX` 创建 `./<article-slug>/assets/video/unit_XX/public/`，拷贝 `audio.mp3` 与 `timestamps.json`。
-   - 落盘 `./<article-slug>/assets/video/unit_XX/FLOW_BRIEF.md`（含 `audio_duration`、`flow_duration_tier`、`aspect`、`ingredient_ref`、`prompt_en`）。
+3. **唤起 `flow-brief-designer` 专家 SubAgent 编写与盲审 `FLOW_BRIEF.md`**：
+   - 主 Agent 通过 `define_subagent`（`EnableWriteTools: true`）定义 Google Flow 提示词专家 `flow-brief-designer`，按每 4 单元为一个 Batch（或单专家顺序）调用 `invoke_subagent`，传入 `video_script.json`、`visual_theme`、`mascot_ref.png` 视觉特征及**前序镜头衔接摘要**（保证相邻单元景别、动作与画风连续）。
+   - `flow-brief-designer` 严格按 `flow_prompt_guide.md` 6 段式结构落盘 `./<article-slug>/assets/video/unit_XX/FLOW_BRIEF.md`（含 `audio_duration`、`flow_duration_tier`、`aspect`、`ingredient_ref`、中文三幕方案与英文 `prompt_en`）。
+   - **静态盲审闭环**：`FLOW_BRIEF.md` 落盘后，自动串联 `blind-reviewer` 对照 `skills/flow-video/references/flow_reviewer_standards.md` 进行盲审（核验 6 段式完整性、三幕动作节拍、底部字幕留白、无百分比数字及无对口型声明），通过后向主 Agent 返回极简完成摘要。
 4. **⚠️ Flow 配额前置确认卡点 (Credit Gate)**：
-   - 在启动 `browser` SubAgent 消耗 Google Flow 生成配额之前，**暂停并向主编呈报 `mascot_ref.png` 与各单元 `FLOW_BRIEF.md` 摘要**，等待主编回复“确认”或“开始生成”后再进入 Step 4。
+   - 在唤起 `flow-operator` 消耗 Google Flow 生成配额之前，**暂停并向主编呈报 `mascot_ref.png` 与各单元 `FLOW_BRIEF.md` 摘要**，等待主编回复“确认”或“开始生成”后再进入 Step 4。

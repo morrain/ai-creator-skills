@@ -37,24 +37,28 @@ description: Google AI Flow 视频生成与单元级音画字幕固化技能。�
 1. **生成 IP 视觉参考资产**：若 `./<slug>/assets/video/mascot_ref.png` 尚不存在，读取 `character_ip.md` 的 `Master Visual Prompt`，调用 `generate_image` 生成纯白/浅色背景的正面+侧面动作定妆图并保存至 `./<slug>/assets/video/mascot_ref.png`。
 2. **初始化单元目录与公共音频契约**：
    - 创建 `./<slug>/assets/video/unit_XX/public/`，拷贝 `audio.mp3`（来自 `audio/unit_XX.mp3`）与 `timestamps.json`（来自 `audio/timestamps.json`）。
-3. **写入双语富细节 `unit_XX/FLOW_BRIEF.md`**（严格对齐 `references/flow_prompt_guide.md` 模板）：
-   - **YAML Frontmatter 元数据**：`unit_id`、`audio_duration` ($A_i$)、`flow_duration_tier` (`4s` / `6s` / `8s` / `10s`)、`aspect` (`9:16` 或 `16:9`)、`ingredient_ref` (`../mascot_ref.png`)、`visual_theme_ref`；
-   - **`## 🔵 中文确认版分镜方案`**：包含对应口播、景别与运镜、继承自 `visual_theme` 的画风色调、**三幕时间轴动作编排（起 0s–3s / 承 3s–7s / 转合 7s–end）**及字幕安全区留白说明，供主编在配额卡点快速审阅；
-   - **`## 🟢 英文生视频 Prompt (Google Flow Prompt)`**：严格遵循 `references/flow_prompt_guide.md` 的 **6 段式结构**（`[Style & Palette Lock]`、`[Shot & Spatial Layout]`、`[Subject & Ingredient Continuity]`、`[Multi-Beat Action & Metaphor]`、`[Camera & Motion]`、`[Audio & Text Guardrails]`），明确锁定 2D 浅色手绘质感与禁止 3D 写实、补全次级物理动效、预留底部字幕留白区并禁止出现百分比数字与对口型说话。
+3. **调度 `flow-brief-designer` 专家 SubAgent 编写与盲审 `FLOW_BRIEF.md`**：
+   - 通过 `define_subagent`（`EnableWriteTools: true`）定义 Google Flow 提示词专家 `flow-brief-designer`，按每 4 单元为一个 Batch（或单专家顺序）传入 `video_script.json`、`visual_theme`、`mascot_ref.png` 特征及前序镜头衔接摘要，确保全片动作与景别连贯。
+   - **双语富细节 `unit_XX/FLOW_BRIEF.md`**（严格对齐 `references/flow_prompt_guide.md` 模板）：
+     - **YAML Frontmatter 元数据**：`unit_id`、`audio_duration` ($A_i$)、`flow_duration_tier` (`4s` / `6s` / `8s` / `10s`)、`aspect` (`9:16` 或 `16:9`)、`ingredient_ref` (`../mascot_ref.png`)、`visual_theme_ref`；
+     - **`## 🔵 中文确认版分镜方案`**：包含对应口播、景别与运镜、继承自 `visual_theme` 的画风色调、**三幕时间轴动作编排（起 0s–3s / 承 3s–7s / 转合 7s–end）**及字幕安全区留白说明，供主编在配额卡点快速审阅；
+     - **`## 🟢 英文生视频 Prompt (Google Flow Prompt)`**：严格遵循 `references/flow_prompt_guide.md` 的 **6 段式结构**（`[Style & Palette Lock]`、`[Shot & Spatial Layout]`、`[Subject & Ingredient Continuity]`、`[Multi-Beat Action & Metaphor]`、`[Camera & Motion]`、`[Audio & Text Guardrails]`），明确锁定 2D 浅色手绘质感与禁止 3D 写实、补全次级物理动效、预留底部字幕留白区并禁止出现百分比数字与对口型说话。
+   - **静态盲审闭环**：`FLOW_BRIEF.md` 落盘后，自动串联 `blind-reviewer` 对照 `references/flow_reviewer_standards.md` 进行规范盲审，通过后再呈报主编过配额卡点。
 
-### 阶段 B：驱动 Google Flow 生成原生片段（对应 Step 4 - 浏览器生成）
+### 阶段 B：调度 `flow-operator` 端到端生成与固化单元视频（对应 Step 4）
 
-目标地址：**`https://flow.google.com`**。按环境可用性支持三种执行方式（优先 1，其次 2，或由用户手动 3 兜底）：
+目标地址：**`https://flow.google.com`**。主 Agent 通过 `define_subagent`（`EnableMCPTools: true`, `EnableWriteTools: true`）定义专职 Google Flow 操作专家 `flow-operator`，将浏览器交互、队列轮询与本地 FFmpeg 后处理彻底隔离在 SubAgent 内执行（主 Agent 仅接收极简状态与最终产物路径）：
 
-1. **方式 1（优先推荐）：`chrome-devtools` MCP 操作本机 Chrome**
-   - 若当前环境已启用 `chrome-devtools` MCP，直接连接本机已登录 Google 账号的 Chrome 打开 `https://flow.google.com`，上传 `./<slug>/assets/video/mascot_ref.png` 作为角色参考图，填入 `FLOW_BRIEF.md` 中的英文 Prompt，设置目标画幅（`9:16` / `16:9`）与时长档位（`4s`/`6s`/`8s`/`10s`），生成后下载保存为 `./<slug>/assets/video/unit_XX/unit_XX_raw.mp4`。
-2. **方式 2：内置 `browser` SubAgent**
-   - 调用 `invoke_subagent(TypeName="browser", Model="flash", ...)` 前，必须先将 `mascot_ref.png` 拷贝至 `<Artifact Directory Path>/browser_sandbox/uploads/mascot_ref.png`（仅传入文件名 `mascot_ref.png` 用于网页上传；`browser` 子代理无法直接读取工作区路径）。
-   - 打开 `https://flow.google.com`；若遇到登录、人机校验或域名拦截提示，立即暂停请用户在浏览器完成或改用方式 1/3。
-3. **方式 3：人工生成 + 本地全自动后处理**
-   - 主编直接在个人浏览器打开 `https://flow.google.com` 生成片段并下载保存为 `./<slug>/assets/video/unit_XX/unit_XX_raw.mp4`，随后自动进入阶段 C。
+1. **浏览器执行底座（优先 1，其次 2，或由用户手动 3 兜底）**：
+   - **方式 1（优先推荐）：`chrome-devtools` MCP 操作本机 Chrome**：`flow-operator` 直接连接本机已登录 Google 账号的 Chrome 打开 `https://flow.google.com`，上传 `./<slug>/assets/video/mascot_ref.png` 作为角色参考图，填入 `FLOW_BRIEF.md` 中的英文 Prompt，设置目标画幅（`9:16` / `16:9`）与时长档位（`4s`/`6s`/`8s`/`10s`），在单批内按队列并发提交 2~4 个任务并下载保存为 `./<slug>/assets/video/unit_XX/unit_XX_raw.mp4`。
+   - **方式 2：内置 `browser` SubAgent（无 MCP 时降级）**：调用 `invoke_subagent(TypeName="browser", Model="flash", ...)` 前，必须先将 `mascot_ref.png` 拷贝至 `<Artifact Directory Path>/browser_sandbox/uploads/mascot_ref.png`（仅传入文件名 `mascot_ref.png` 用于网页上传；`browser` 子代理无法直接读取工作区路径）。若遇到登录、人机校验或域名拦截提示，立即暂停请用户在浏览器完成或改用方式 1/3。
+   - **方式 3：人工生成 + 本地全自动后处理**：主编直接在个人浏览器打开 `https://flow.google.com` 生成片段并下载保存为 `./<slug>/assets/video/unit_XX/unit_XX_raw.mp4`，随后自动进入阶段 C。
+2. **首单元定调与 Batch 队列并发**：
+   - `unit_01` 单独唤起 `flow-operator` 完成生成与固化后，先呈报主编审核定调；通过后，按每 3~4 单元为一个 Batch 唤起**单个** `flow-operator`（避免多 SubAgent 抢占同一 MCP 会话），在 Chrome 内队列并发处理 `unit_02..N`。
+3. **异常自愈与极简交付**：
+   - `flow-operator` 在每个单元下载 `unit_XX_raw.mp4` 后，直接执行阶段 C 脚本产出 `unit_XX_<aspect>.mp4`，并抽取首/中/尾帧自检（对照 `references/flow_reviewer_standards.md`）；若遇生成失败、严重文字噪点或画风崩坏，自动微调参数或重试最多 1~2 次，最终仅向主 Agent 返回极简状态标记与产物路径。
 
-### 阶段 C：单元级音画对齐与字幕烧录（对应 Step 4 - 本地固化）
+### 阶段 C：单元级音画对齐与字幕烧录（对应 Step 4 - 本地固化，由 `flow-operator` 自动调用）
 
 运行内置脚本 `scripts/compose_flow_unit.py`：
 
