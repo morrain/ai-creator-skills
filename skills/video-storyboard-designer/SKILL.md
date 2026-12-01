@@ -105,7 +105,7 @@ description: 视频单元分镜与 HyperFrames BRIEF 构建技能。当需要将
    > `- Valve & Switch Joint: 阀门/开关必须按 3 层 DOM (阀体 -> 阀杆 -> 把手) 组织，把手旋转点精准挂载在阀杆销轴坐标，把手 rotation 必须同步驱动流体路径 shape 形变。`
    > `- Kinematic Scale Recipe: 天平必须解耦为支柱(不动)、横梁(绕中轴 cx cy 倾斜 θ)与左右托盘(挂于横梁端点)；横梁倾斜 θ 时，左右托盘必须同时执行 -θ 逆向旋转补偿 (Counter-Rotation)，保证托盘永远保持水平防脱落倾覆。`
    > `- Layout & UI Margins: 9:16 画布 Y: 0-200px 顶部与 Y: 1600-1920px 底部强制 100% 避让留白零构件；唱词字幕提升至 bottom: 320px。物理实体纵向 Top-to-Bottom 瀑布流排列。`
-   > `- Subtitles: DOM #subtitles 强制 background: transparent; border: none; 浅色底深色字 #0f172a / 深色底纯白字 #ffffff，无任何卡片黑框。`
+   > `- Subtitles: DOM #subtitles 强制 background: transparent; border: none; 统一采用深色高对比度字 #0f172a，无任何卡片黑框。`
    > `- First Frame & Outro: t=0.0s 必须渲染标题背景与 IP 姿态防封面纯白；尾部单元绑定 [Action Recipe: LIKE_AND_SUBSCRIBE]。`
    > `- No Card Style: 场景构件强制使用 3 层 DOM 矢量结构 (Layer 1 基底 + Layer 2 纹理 + Layer 3 细节)，严禁纯色块占位或 <div class="card"> 矩形框。`
 

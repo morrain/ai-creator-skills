@@ -4,24 +4,20 @@
   "design_principles": {
     "dynamic_content_driven": "绝对禁止机械套用固定预设模板。Agent 在提炼剧本时，必须根据输入文章/主题的具体内容属性、情感基调与品牌定位，动态推导并设计具象、和谐且高对比度的 Palette Tokens。",
     "canvas_subtitle_frameless_rule": {
+      "light_canvas_mandate": {
+        "rule": "视频全局 100% 强制使用浅色/高明度/亮色渐变背景（如 #f8fafc, #f1f5f9, #fafaf9）。绝对禁止使用深色、暗色、纯黑、深灰或暗黑赛博风格背景！"
+      },
       "frameless_subtitles": {
-        "condition": "所有视频主题与画布背景",
+        "condition": "所有视频主题与浅色画布背景",
         "subtitle_box_bg": "transparent",
         "subtitle_box_border": "none",
-        "rule": "唱词字幕绝对禁止使用任何背景卡片、黑框或半透明框！必须保持 100% 透明无框通透展示。"
-      },
-      "light_canvas": {
-        "condition": "当 canvas_bg 为浅色/白底/淡渐变（如 #f8fafc, #f1f5f9）时",
-        "subtitle_text_color": "#0f172a"
-      },
-      "dark_canvas": {
-        "condition": "当 canvas_bg 为暗色/赛博黑夜（如 #0f172a, #1e293b）时",
-        "subtitle_text_color": "#ffffff"
+        "subtitle_text_color": "#0f172a",
+        "rule": "唱词字幕绝对禁止使用任何背景卡片、黑框或半透明框！必须保持 100% 透明无框通透展示，字幕文字统一采用深色高对比度 #0f172a。"
       }
     }
   },
   "token_specification": {
-    "canvas_bg": "全局视频画布背景色/渐变色（必须与字幕盒子保持明暗呼应）",
+    "canvas_bg": "全局视频画布背景色/渐变色（必须且只能为浅色/亮色）",
     "card_bg": "画面信息与实体卡片背景色",
     "card_border": "实体卡片描边与轮廓",
     "primary_accent": "主强调色（用于品牌标题、重点图形与高亮节点）",
@@ -32,7 +28,7 @@
     "text_primary": "主文本颜色",
     "subtitle_box_bg": "字幕容器背景色（一律为 transparent，无背景框）",
     "subtitle_box_border": "字幕容器边框（一律为 none，无框线）",
-    "subtitle_text_color": "字幕文字颜色（浅底用 #0f172a，深底用 #ffffff）"
+    "subtitle_text_color": "字幕文字颜色（一律为深色高对比 #0f172a）"
   },
   "color_archetypes_reference": {
     "content_driven_light": {
@@ -53,21 +49,8 @@
       }
     },
     "content_driven_dark": {
-      "description": "硬核科技/赛博芯片/黑夜极客风（适用于AI底座、芯片架构与黑客网络）",
-      "example_tokens": {
-        "canvas_bg": "radial-gradient(circle at 50% 30%, #1e293b 0%, #0f172a 60%, #0b0f19 100%)",
-        "card_bg": "rgba(30, 41, 59, 0.88)",
-        "card_border": "2.5px solid #334155",
-        "primary_accent": "#38bdf8",
-        "secondary_accent": "#818cf8",
-        "brand_accent": "#f59e0b",
-        "warning_accent": "#ef4444",
-        "success_accent": "#22c55e",
-        "text_primary": "#f8fafc",
-        "subtitle_box_bg": "transparent",
-        "subtitle_box_border": "none",
-        "subtitle_text_color": "#ffffff"
-      }
+      "description": "【🚫已禁用 - 严禁在视频中使用深色背景】",
+      "status": "forbidden"
     },
     "content_driven_warm": {
       "description": "人文历史/商业故事/温润纸感风（适用于历史商业、社会学与哲学思考）",

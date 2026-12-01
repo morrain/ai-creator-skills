@@ -7,9 +7,10 @@
    - **首单元独立渲染与确认后意见分析继承 (Unit 01 Review & Post-Approval Inheritance Mandate)**：
      - **第一个单元 `unit_01` 必须单独渲染并率先提交人工审核**（Batch 0：仅包含 `unit_01`），在对话框呈报视频 MP4 超链接路径 `[unit_01.mp4](file://<workspace-abs-path>/<article-slug>/assets/video/unit_01/unit_01.mp4)` 给人类主编。
      - **极速修改迭代**：若主编对 `unit_01` 提出修改意见，Agent 仅对 `unit_01` 进驻修改并重新呈报，直至主编满意。
-     - **确认通过后的通用规则提炼**：**只有当 `unit_01` 最终获得主编显式“确认/通过”后，主 Agent 才可以集中分析此前针对 `unit_01` 提出的全部修改意见与定稿特征**。主 Agent 将其中适用于全片的通用规则（如调整全局花字字号、背景高光强度、IP Mascot 默认缩放/位置、动画平滑度或特定主题色）提炼汇总为 `[inherited_style_rules]` 契约，传递并应用到后续所有单元。
+     - **确认通过后的通用规则提炼与落盘固化 (Mandatory Disk Persistence of Style Rules)**：**只有当 `unit_01` 最终获得主编显式“确认/通过”后，主 Agent 才可以集中分析此前针对 `unit_01` 提出的全部修改意见与定稿特征**。主 Agent 将其中适用于全片的通用规则（如调整全局花字字号、背景高光强度、IP Mascot 默认缩放/位置、动画平滑度或特定主题色）提炼汇总为 `[inherited_style_rules]` 契约，**强制落盘写入 `./assets/video/inherited_style.md` 文件**。
    - **后续单元免打扰批量连续渲染 (Uninterrupted Batch Rendering for Unit 02..N)**：
      - 主编确认 `unit_01` 并输出通用风格规则后，对于 `unit_02` 至 `unit_N`，主 Agent 将其划分为每 3 ~ 4 个单元为一个 Batch (如 Batch 1: `unit_02` ~ `unit_05`, Batch 2: `unit_06` ~ `unit_09`)。
+     - **全 Batch 强制契约继承 (Mandatory Multi-Batch Inheritance)**：主 Agent 唤起**每一个** Batch（包括 Batch 1, Batch 2, Batch 3 ... Batch N）的 SubAgent 时，必须在 Prompt 中重复透传 `[inherited_style_rules]` 文本，且要求 SubAgent 进驻时显式 `view_file` 读取 `./assets/video/inherited_style.md`，确保后续所有批次 100% 承接通用样式契约！
      - **后续 Batch 渲染过程中绝对不进行人工停顿审核**！主 Agent 连续自动唤起 SubAgent，每个 Batch 渲染成功后直接自动开启下一 Batch，直至 `unit_N` 全部完成，最大化提升效率并封堵 Token 膨胀。
    - **⚠️ 全量单元完成统一人工终审卡点 (Final Full-Video Human Gate)**：
      - 当全量单元（`unit_01` 至 `unit_N`）渲染导出全部完成后，主 Agent **必须强制停顿**，在对话框结构化呈报全量单元视频切片 MP4 超链接路径 `[unit_XX.mp4](file://<workspace-abs-path>/<article-slug>/assets/video/unit_XX/unit_XX.mp4)`，等待人类主编进行全片第二次（最终）审核。主编确认“确认”、“通过”或“同意”后，方可切入 Step 5 合成成品视频。若主编对特定单元提出修改意见，仅针对该单元重新渲染呈报。
@@ -21,10 +22,10 @@
    - 调用 `invoke_subagent`（**必须设置 `TypeName: "self"`**），传入超紧凑提示词模板：
      ```text
      请处理批次单元目录：./assets/video/unit_XX 至 ./assets/video/unit_YY。
-     【继承首单元通用样式规则】: [inherited_style_rules]
+     【继承首单元通用样式规则】: 显式读取 ./assets/video/inherited_style.md 与文本：[inherited_style_rules]
 
      针对批次内的每一个单元：
-     1. 进驻单元目录，读取 BRIEF.md 及 HyperFrames 主控技能（.agents/skills/hyperframes/SKILL.md），并遵守 [inherited_style_rules]。
+     1. 进驻单元目录，读取 BRIEF.md、./assets/video/inherited_style.md 及 HyperFrames 主控技能（.agents/skills/hyperframes/SKILL.md），并严格遵守 [inherited_style_rules]。
      2. 严格按 BRIEF.md 契约完成 index.html 代码编写。
      3. ⚠️ **静态原点代码审查**：渲染前核验 index.html，确认所有 SVG 旋转/缩放/倾斜动画构件均**强制使用 GSAP svgOrigin: "X Y" 锁死 viewBox 绝对轴心（绝对禁止使用 CSS transformOrigin，避免包围盒偏移导致脱臼甩尾）**，且禁止 CSS 与 GSAP 同时控制同一构件导致闪烁争用。
      4. 运行渲染命令：

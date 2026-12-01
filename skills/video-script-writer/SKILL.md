@@ -20,15 +20,17 @@ description: 4 轨动画讲解视频剧本提炼技能。当需要将文章正�
      - `voiceover`: 极具知识博主/科普解说听感的逐字口播文案。
      - `visual_prompt & ip_action`: 画面背景描述与 IP Mascot（IP 角色）的具体物理动作指示。对于 **`duration_seconds > 20s`** 的较长单元，必须结合 `voiceover` 口播逐字逻辑进行详细的多阶段描绘（划分 `[0-10s] ➔ [10-20s] ➔ [20-30s]` 等连续演进切片），严禁写成单句概括！
      - `on_screen_elements` (极简克制原则与去字化铁律): 画面信息必须保持极低密度。画面标题花字 `title_card`（**默认必须设为 `null`！只有在全片开篇 Unit 01 或极其重大的知识点转折处才允许使用简短的 2~4 个字标题，绝对禁止在每个单元机械堆叠长标题**）、唱词高亮词 `highlight_keywords`（**非核心专有名词绝对禁止高亮，严禁满屏标注**）及视觉组件提示 `graphics_hint`（严禁写出文字列表或多重卡片）。所有核心信息由口播与画面 SVG 构件传递，绝不能依赖屏幕文字！
-3. **双模式支持 (Dual-Mode Support)**：
-   - **模式 1 (文章衍生 `article_derived`)**：分析长文的正文脉络与金句，保留文章插图中已确立的物理隐喻方向，将其重构为流畅的视频单元。
-   - **模式 2 (独立主题 `standalone_topic`)**：直接根据输入的知识主题，自动规划引钩 (Hook)、原理解析与总结，生成 0 到 1 的讲解脚本。
-4. **口播听感与短句呼吸感 (Natural Voiceover Pacing)**：
+3. **根据内容自然拆解 (Content-Driven Unit Breakdown)**：
+   - **核心目标：把重点信息完整讲深讲透**。
+   - **根据原文知识量自然拆分单元**：
+     - **模式 1 (文章衍生 `article_derived`)**：全面梳理原文的知识脉络、核心技术机制、背景根因、工程对比与数据论据。在深入理解原文内容的基础上，根据知识点的密度，合理拆分为合适的视频单元（`unit`）。重点信息密集就自然扩展为 12~20+ 个单元，信息轻量就拆分为 6~8 个单元，以“把重点信息完全讲清楚”为唯一衡量标准！
+     - **模式 2 (独立主题 `standalone_topic`)**：围绕知识主题展开完整的因果推演与系统原理性解析，根据主题复杂度自由规划单元数量与总时长。
+4. **口播听感与具化事实论据 (Natural Voiceover & Concrete Fact Density)**：
    - 必须使用口语化、接地气的听觉语言，杜绝“综上所述”、“显而易见”等书面套话。
    - 语速控制在 **4 ~ 5 字/秒**（例如 10 秒单元，口播在 35 ~ 45 字之间），单句控制在 25 字以内，具备自然呼吸停顿。
-5. **单元间口播承上启下与叙事逻辑连贯性 (Inter-Unit Narration Continuity & Smooth Transitions)**：
-   - **保留原文逻辑链与转折关联**：在拆解长文（`mode: article_derived`）或知识主题（`mode: standalone_topic`）为多单元时，绝对禁止将各单元切碎为孤立的摘要块。必须完整保留原文中的因果推演、逻辑钩子与转折关联（如“问题 ➔ 根因 ➔ 破局解法 ➔ 效果演进”）。
-   - **严禁割裂与关键信息丢失 (Zero Logical Gap Rule)**：严禁在单元分割处删减原文关键的逻辑过渡词、因果推理和上下文锚点，避免导致上下单元口播脱节、逻辑断裂。
+5. **单元间口播承上启下与原文知识完备性 (Inter-Unit Narration Continuity & Knowledge Integrity)**：
+   - **保留原文逻辑链与核心知识树 (Zero Key-Fact Omission Rule)**：在拆解长文（`mode: article_derived`）或知识主题（`mode: standalone_topic`）为多单元时，必须先梳理原文的 key-facts 知识树，绝对禁止删减原文核心内容。
+   - **严禁割裂与关键信息丢失**：严禁在单元分割处删减原文关键的逻辑过渡词、因果推理和上下文锚点，避免导致上下单元口播脱节、逻辑断裂。
    - **口播台词语义完整性与单句闭环铁律 (Voiceover Semantic Completeness Mandate)**：
      - **🚫 严禁悬空半截话与未闭环主谓宾 (Zero Dangling Sentences & Incomplete Predicates)**：每句口播台词必须具备完整自洽的语义结构（主/谓/宾/补完整）。当台词中抛出动向或谓语（如“踩下刹车”、“做出调整”、“引发震荡”）时，**必须完整补充其核心宾语、限定词与事实解释**（例如“比尔·盖茨最近罕见踩下 AI 发展的刹车，呼吁暂停 GPT-5 级的超大模型训练”）。绝对禁止只保留动词而遗漏核心宾语/补语，导致话讲一半、信息丢失悬空（如绝不能写成“比尔·盖茨，最近罕见踩下刹车”然后直接切走）。
      - **精简台词不等于误删事实主干 (Preserve Essential Facts)**：精简口播文案的目的是“祛除冗余套话与无用修饰”，**绝非删减关键事实对象与逻辑闭环**。单元内抛出的任何重要论断或动作，必须在当前句或同单元内实现事实闭环。
@@ -44,7 +46,8 @@ description: 4 轨动画讲解视频剧本提炼技能。当需要将文章正�
    - `ip_action` 与 `visual_prompt`: 指示 `IP Mascot 角色` 动作，指定下游绑定 `[Action Recipe: LIKE_AND_SUBSCRIBE]`，做活泼弹跳与手持/举起点赞、关注、收藏三连花字徽章动作。
 9. **内容驱动全局视觉主题与设计代币计算 (Content-Driven Visual Theme Allocation)**：
    - **必须在 metadata 中定义全局视觉主题 (`visual_theme`)**：在提炼剧本时，必须主动读取 [`references/theme_presets.json`](references/theme_presets.json)，**绝对禁止机械套用固定预设模板**。Agent 必须根据视频实际题材、情感基调与受众特征，**动态计算并设计一套具象的代币色值**（`canvas_bg`, `card_bg`, `primary_accent`, `secondary_accent`, `text_primary`, `subtitle_box_bg`, `subtitle_text_color` 等），作为贯穿下游所有分镜与网页渲染的单一事实源。
-   - **⚠️ 字幕彻底消除背景框硬性约束**：全片所有调色主题中，`subtitle_box_bg` **必须强制设为 `"transparent"`**，`subtitle_box_border` 设为 `"none"`。**绝对禁止为唱词字幕添加任何深色/浅色背景矩形框或卡片**！浅色画布字幕文字设为深色 `#0f172a`，深色画布字幕文字设为亮色 `#ffffff`，确保通透无遮挡。
+   - **🚫 浅色背景强制约束（全片严禁深色背景）**：全片画布背景 `canvas_bg` **必须且只能采用浅色/高明度/亮色渐变或温润浅纸色背景**（如 `#f8fafc` 浅灰蓝、`#f1f5f9` 极简淡蓝、`#fafaf9` 米白纸感）。**绝对禁止使用深色、暗色、纯黑、深灰或暗黑赛博风格背景（如 `#0f172a`, `#1e293b`, `#0b0f19` 等）**！
+   - **⚠️ 字幕彻底消除背景框硬性约束**：全片所有调色主题中，`subtitle_box_bg` **必须强制设为 `"transparent"`**，`subtitle_box_border` 设为 `"none"`。**绝对禁止为唱词字幕添加任何深色/浅色背景矩形框或卡片**！浅色画布字幕文字统一设为深色高对比度 `#0f172a`，确保通透无遮挡。
 10. **内容驱动的高级感动效设计原则 (Content-Driven Premium Animation Design)**：
     - 剧本与脚本设计阶段是全片动画动效的源头！在设计各单元的 `visual_prompt` 与 `ip_action` 时，必须深度结合正文知识逻辑，从 5 个维度设计高级 2D 场景动效：
       1) **具象物理隐喻 (Concrete Metaphors)**：将抽象逻辑转化为带具名构件的机械/物理结构（如阀门、管道、电路引脚、齿轮、导轨、分流闸机）；
