@@ -179,13 +179,15 @@ Agent 通读全量清洗池，执行以下三步深度加工：
 3. **入选理由**：阐述为什么值得花时间做深度研究（例如：技术壁垒如何被打破、对上下游商业模式的冲击、资本市场定价逻辑的变化或潜藏的二阶效应）。
 4. **Deep Research 切入角度建议**：
    - *研究切入点*：（1~2 句中文说明建议切入的独特视角）
-   - *Deep Research Prompt*（可直接复制使用）：
+   - *Deep Research Prompt*（可直接复制使用，**严禁套用千篇一律的八股文，必须根据该话题的本质动态定制追问与结构**）：
      ```text
-     Conduct a deep research analysis on [Topic/Event]. Specifically investigate:
-     1. [Technical / Financial mechanism or primary-source evidence]
-     2. [Competitive landscape, supply chain, or market pricing impact]
-     3. [Key risks, counter-arguments, and second-order effects over the next 6-12 months]
-     Prioritize primary sources (official filings, technical papers, benchmark data, earnings transcripts, and developer discussions). Provide a structured synthesis with cited numbers.
+     Conduct a deep research analysis on [Topic/Event with exact date, entities, and key verified anchors].
+     Tailor your investigation to the core tension of this specific topic (2–4 sharp, non-generic research questions covering its key mechanism, industry/market impact, and the strongest counter-argument or falsification risk—explicitly separating verified primary facts from speculation).
+
+     Standards & style:
+     - Prioritize primary sources (official filings, engineering blogs, papers, benchmarks, transcripts, or developer threads) over secondary summaries, citing exact sources for key numbers.
+     - Write in Chinese (keep technical terms, tickers, and proper nouns in English).
+     - Lead with a sharp core takeaway, use clear conclusion-driven headings, and adapt the layout naturally to the topic (use tables or timelines where they clarify comparisons, and deeper prose where nuance matters). Cut generic background filler and keep the signal-to-noise ratio high.
      ```
 
 ---
