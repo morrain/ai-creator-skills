@@ -229,7 +229,7 @@ npx skills add morrain/ai-creator-skills --skill article-writer
 
 | 技能 ID | 技能定义说明 (`SKILL.md`) | 核心功能特性 |
 | :--- | :--- | :--- |
-| **`hot-topics`** | [`skills/hot-topics/SKILL.md`](skills/hot-topics/SKILL.md) | 自动抓取全网热榜 (今日热榜 https://tophub.today/)，去重聚合热点并提供科普创作切入建议。 |
+| **`hot-topics`** | [`skills/hot-topics/SKILL.md`](skills/hot-topics/SKILL.md) | 脚本化防 503 全页抓取今日热榜 7 大核心榜单，跨日 `[延续]` 软标记落盘原始素材池（`hot-topics/raw/`），同步存档与直出 Top 10 热点及创作建议（`hot-topics/`）。 |
 | **`daily-alpha`** | [`skills/daily-alpha/SKILL.md`](skills/daily-alpha/SKILL.md) | 脚本化并发抓取 8 大海外 AI/科技与财经/投资信源，跨日 `[延续]` 软标记落盘纯英文原始池（`daily-alpha/raw/`），同步存档与直出中文 Top 10 日报（`daily-alpha/`）并支持选号触发深度研究闭环。 |
 | **`article-writer`** | [`skills/article-writer/SKILL.md`](skills/article-writer/SKILL.md) | 长文与大纲写作，支持干货指南、科技深度评论、社会观察、科普解说、故事叙事 5 种文风自适应识别。 |
 | **`illustration-designer`** | [`skills/illustration-designer/SKILL.md`](skills/illustration-designer/SKILL.md) | 单图视觉隐喻设计，提炼认知概念与低科技物件，设计 16:9 纯白背景与原生中文批注提示词。 |
