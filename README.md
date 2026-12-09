@@ -230,7 +230,7 @@ npx skills add morrain/ai-creator-skills --skill article-writer
 | 技能 ID | 技能定义说明 (`SKILL.md`) | 核心功能特性 |
 | :--- | :--- | :--- |
 | **`hot-topics`** | [`skills/hot-topics/SKILL.md`](skills/hot-topics/SKILL.md) | 自动抓取全网热榜 (今日热榜 https://tophub.today/)，去重聚合热点并提供科普创作切入建议。 |
-| **`daily-alpha`** | [`skills/daily-alpha/SKILL.md`](skills/daily-alpha/SKILL.md) | 抓取 8 大海外 AI/科技与财经/投资 RSS 信源，跨平台共振去重与按需联网补全，输出全量情报池与 Top 5 Deep Research 选题。 |
+| **`daily-alpha`** | [`skills/daily-alpha/SKILL.md`](skills/daily-alpha/SKILL.md) | 抓取 8 大海外 AI/科技与财经/投资 RSS 信源，跨平台共振去重与按需联网补全，输出全量情报池与 Top 10 Deep Research 选题。 |
 | **`article-writer`** | [`skills/article-writer/SKILL.md`](skills/article-writer/SKILL.md) | 长文与大纲写作，支持干货指南、科技深度评论、社会观察、科普解说、故事叙事 5 种文风自适应识别。 |
 | **`illustration-designer`** | [`skills/illustration-designer/SKILL.md`](skills/illustration-designer/SKILL.md) | 单图视觉隐喻设计，提炼认知概念与低科技物件，设计 16:9 纯白背景与原生中文批注提示词。 |
 | **`wx-formatter`** | [`skills/wx-formatter/SKILL.md`](skills/wx-formatter/SKILL.md) | 微信公众号离线排版，套用防擦除视觉样式系统，自动消解表格为双色卡片，输出带视口的原生 HTML。 |
