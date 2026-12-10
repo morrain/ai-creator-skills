@@ -1,15 +1,16 @@
 # ai-creator-skills
 
+@[Agent行为准则](.agents/rules/agent.md)
+@[通用编码红线](.agents/rules/common.md)
+@[自动化测试规范](.agents/rules/testing.md)
+@[Git提交规范](.agents/rules/git.md)
+
 ## Agent skills
 
 ### Issue tracker
 
 Issues and specs for this repo live as local markdown files under `.scratch/`. See `docs/agents/issue-tracker.md`.
 
-### Triage labels
-
-The skills speak in terms of five canonical triage roles mapped 1-to-1 to GitHub labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
-
 ### Domain docs
 
-Single-context repository layout (`docs/adr/`). See `docs/agents/domain.md`.
+Single-context repository layout (`GLOSSARY.md` + `docs/adr/`). See `docs/agents/domain.md`.

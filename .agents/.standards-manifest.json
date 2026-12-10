@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "rules": [
+    "agent.md",
+    "common.md",
+    "testing.md",
+    "git.md"
+  ],
+  "privateSkills": [],
+  "updatedAt": "2026-12-10T11:15:31.552Z"
+}
