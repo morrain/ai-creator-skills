@@ -640,6 +640,51 @@ def render_cover(
     ])
 
 
+def auto_ingest_random_raws(day_dir: Path, units: list[dict], ffmpeg_bin: str) -> None:
+    """Auto-discover randomly-named Flow downloads in day_dir or day_dir/raw/ and move to target paths."""
+    search_dirs = [day_dir]
+    raw_dir = day_dir / "raw"
+    if raw_dir.is_dir():
+        search_dirs.append(raw_dir)
+
+    # 1. Auto-ingest cover image if cover/cover_raw.png is missing
+    cover_target = day_dir / "cover" / "cover_raw.png"
+    if not cover_target.exists():
+        img_exts = {".png", ".jpg", ".jpeg", ".webp"}
+        img_candidates: list[Path] = []
+        for d in search_dirs:
+            for p in d.iterdir():
+                if p.is_file() and p.suffix.lower() in img_exts and p.name != "mascot_ref.png":
+                    img_candidates.append(p)
+        if img_candidates:
+            img_candidates.sort(key=lambda p: p.stat().st_mtime)
+            src_img = img_candidates[-1]
+            cover_target.parent.mkdir(parents=True, exist_ok=True)
+            if src_img.suffix.lower() == ".png":
+                shutil.move(str(src_img), str(cover_target))
+            else:
+                run_cmd([ffmpeg_bin, "-y", "-i", str(src_img), "-frames:v", "1", str(cover_target)])
+                src_img.unlink()
+            print(f"[auto-ingest] {src_img.name} -> cover/cover_raw.png", file=sys.stderr)
+
+    # 2. Auto-ingest video clips in download order (oldest mtime -> earliest missing unit)
+    missing_units = [u for u in units if not (day_dir / u["unit_id"] / f"{u['unit_id']}_raw.mp4").exists()]
+    if missing_units:
+        vid_exts = {".mp4", ".mov", ".webm"}
+        vid_candidates: list[Path] = []
+        for d in search_dirs:
+            for p in d.iterdir():
+                if p.is_file() and p.suffix.lower() in vid_exts and p.name != "final_9x16.mp4":
+                    vid_candidates.append(p)
+        vid_candidates.sort(key=lambda p: p.stat().st_mtime)
+        for u, src_vid in zip(missing_units, vid_candidates):
+            uid = u["unit_id"]
+            target = day_dir / uid / f"{uid}_raw.mp4"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(src_vid), str(target))
+            print(f"[auto-ingest] {src_vid.name} -> {uid}/{uid}_raw.mp4", file=sys.stderr)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Compose <=30s 9:16 daily short video and cover from Google Flow raw assets."
@@ -671,6 +716,9 @@ def main() -> int:
     data = json.loads(script_json.read_text(encoding="utf-8"))
     visual_style = data.get("visual_style", "cinematic_surreal")
     theme = THEMES.get(visual_style, THEMES["cinematic_surreal"])
+
+    units = data.get("units", [])
+    auto_ingest_random_raws(day_dir, units, ffmpeg_bin)
 
     build_dir = day_dir / "build"
     build_dir.mkdir(parents=True, exist_ok=True)

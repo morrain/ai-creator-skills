@@ -173,7 +173,7 @@ description: 零依赖的每日短视频（≤30s）全自动编排 Skill。读�
    - 完整保留阶段一生成的全部中间产物，并在对话中输出清晰的 **「今日 Flow 创作素材包」**：
      - 若为风格 D，列出 `mascot_ref.png` 路径；
      - 直接内嵌全部可一键复制的英文 Prompt（封面 + `unit_01..0N`）与各自画幅/时长参数（`9:16`、`4s/6s/8s/10s`）；
-     - 明确告知各生成文件的存放目标路径（`cover/cover_raw.png` 与各 `unit_XX/unit_XX_raw.mp4`）；
+     - 明确告知**无需修改随机文件名**：只需按「封面 → 镜头 1 → 镜头 2…」顺序下载后，直接丢进 `{YYYY-MM-DD}/`（或 `{YYYY-MM-DD}/raw/`），脚本会自动按文件类型与下载时间先后归位至 `cover/cover_raw.png` 与各 `unit_XX/unit_XX_raw.mp4`；
      - 提示用户放好文件后回复 **「合成 {YYYY-MM-DD} 视频」** 即可完成最终交付。
 
 ---

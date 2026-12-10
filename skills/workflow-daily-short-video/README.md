@@ -54,17 +54,19 @@ Chrome 安全策略规定，开启远程调试端口时**必须使用独立的 `
    - 在这个专用 Chrome 的 `设置 -> 下载内容` 中，将默认下载位置设为你的 Google Drive 本地同步目录（例如 `~/Google Drive/我的云端硬盘/daily-alpha-studio/short-videos/`），或开启「下载前询问每个文件的保存位置」，这样生成素材后可直接存进当天日期目录，无需二次搬运。
 
 ### 3. 建立 SSH 反向隧道
-在 MacBook 终端执行（替换 `<user>` 和 `<vps_ip>`）：
+在 MacBook 终端执行（替换 `<user>`、`<vps_ip>`、`<ssh_port>` 与私钥路径；若为默认 22 端口可省略 `-p`）：
 
 ```bash
-ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -R 9222:127.0.0.1:9222 <user>@<vps_ip>
+ssh -N -p <ssh_port> -i ~/.ssh/<你的私钥> -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -R 9222:127.0.0.1:9222 <user>@<vps_ip>
 ```
 
 > **💡 简化写法（写入 `~/.ssh/config`）**：
 > ```sshconfig
 > Host vps-flow
 >     HostName <vps_ip>
->     User <user>
+>     Port <ssh_port>                # 默认 22，如有自定义端口请修改
+>     User <user>                    # 如 ubuntu 或 root
+>     IdentityFile ~/.ssh/<你的私钥>  # 例如 ~/.ssh/id_ed25519
 >     RemoteForward 9222 127.0.0.1:9222
 >     ExitOnForwardFailure yes
 >     ServerAliveInterval 30
@@ -96,24 +98,26 @@ ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -R 9222:127.0.0.1:9
 1. 在新打开的 `Chrome-Flow` 窗口中访问 `https://flow.google.com` 并登录 Google 账号。
 2. 同样建议在 `设置 -> 下载内容` 中开启「下载前询问每个文件的保存位置」或指向 Google Drive 同步盘中的 `daily-alpha-studio\short-videos\`，方便自动/手动素材直接落盘同步。
 
-### 3. 建立 SSH 反向隧道（Windows 10/11 原生支持 OpenSSH）
-打开 Windows PowerShell，执行：
+### 3. 建立 SSH 反向隧道（Windows 10/11 原生支持 OpenSSH / Git Bash）
+打开 Windows PowerShell 或 Git Bash，执行（替换 `<user>`、`<vps_ip>`、`<ssh_port>` 与私钥路径；若为默认 22 端口可省略 `-p`）：
 
 ```powershell
-ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -R 9222:127.0.0.1:9222 <user>@<vps_ip>
+ssh -N -p <ssh_port> -i ~/.ssh/<你的私钥> -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -R 9222:127.0.0.1:9222 <user>@<vps_ip>
 ```
 
 > **💡 简化写法（写入 `C:\Users\<你的用户名>\.ssh\config`）**：
 > ```sshconfig
 > Host vps-flow
 >     HostName <vps_ip>
->     User <user>
+>     Port <ssh_port>                # 默认 22，如有自定义端口请修改
+>     User <user>                    # 如 ubuntu 或 root
+>     IdentityFile ~/.ssh/<你的私钥>  # 例如 ~/.ssh/id_ed25519
 >     RemoteForward 9222 127.0.0.1:9222
 >     ExitOnForwardFailure yes
 >     ServerAliveInterval 30
 >     ServerAliveCountMax 3
 > ```
-> 以后在 PowerShell 中只需运行 `ssh -N vps-flow` 即可。
+> 以后在 PowerShell 或 Git Bash 中只需运行 `ssh -N vps-flow` 即可。
 
 ---
 
@@ -147,10 +151,7 @@ ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -R 9222:127.0.0.1:9
      - **隧道在线**：自动驱动你当前电脑的 Chrome 打开 `flow.google.com` 生成素材，并自动合成成品。
      - **隧道离线 / 验证受阻**：自动切为人工接力模式，把 3 段英文 Prompt 与目标路径呈报给你。
 2. **人工补跑后一键合成（仅在走方案 1 时需要）**：
-   - 将生成的 3 个文件放到 `/root/gdrive/daily-alpha-studio/short-videos/{YYYY-MM-DD}/` 对应位置：
-     - `cover/cover_raw.png`
-     - `unit_01/unit_01_raw.mp4`
-     - `unit_02/unit_02_raw.mp4`
+   - **无需手动改随机文件名**：按「封面 → 镜头 1 → 镜头 2…」顺序在 Google Flow 下载后，直接把随机命名的图片和 `.mp4` 文件放进 `/root/gdrive/daily-alpha-studio/short-videos/{YYYY-MM-DD}/`（或 `{YYYY-MM-DD}/raw/`）即可；脚本会自动按文件类型与下载时间顺序归位至 `cover/cover_raw.png` 和 `unit_XX/unit_XX_raw.mp4`。
    - 在对话中回复 **「合成今日视频」**（或直接运行内置脚本）：
      ```bash
      python3 /root/codes/ai-creator-skills/skills/workflow-daily-short-video/scripts/compose_short_video.py \
