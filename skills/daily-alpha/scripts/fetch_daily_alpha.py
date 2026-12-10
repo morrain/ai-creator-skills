@@ -2,10 +2,10 @@
 """Daily Alpha deterministic fetcher, cleaner, and cross-day carryover marker.
 
 Pure Python standard library implementation (Python 3.9+).
-Fetches 8 high-signal AI/Tech and Finance/Markets sources concurrently,
+Fetches 9 high-signal AI/Tech and Finance/Markets sources concurrently,
 applies per-source filtering and normalization, soft-marks items that appeared
 in the previous N days' markdown pools as `[延续]`, and writes the pure-English
-cleaned pool directly to `{output_dir}/{YYYY-MM-DD}.md`.
+cleaned pool directly to `{output_dir}/daily-alpha/raw/{YYYY-MM-DD}.md`.
 """
 
 from __future__ import annotations
@@ -99,6 +99,14 @@ SOURCES: list[dict[str, str]] = [
         "url": "https://feeds.content.dowjones.io/public/rss/RSSMarketsMain",
         "kind": "rss",
     },
+    {
+        "id": "polymarket",
+        "num": "9",
+        "name": "Polymarket",
+        "category": "财经/投资",
+        "url": "https://gamma-api.polymarket.com/events?active=true&closed=false&limit=50&order=volume24hr&ascending=false",
+        "kind": "json",
+    },
 ]
 
 TRACKING_PARAMS_PREFIX = ("utm_",)
@@ -121,6 +129,99 @@ HN_HIRING_RE = re.compile(r"\b(?:is\s+hiring|hiring)\b", re.IGNORECASE)
 LIVE_UPDATE_RE = re.compile(r"\blive\s+(?:updates?|blog|coverage)\b", re.IGNORECASE)
 WSJ_NOISE_PATH_RE = re.compile(
     r"/(?:buyside|lifestyle|arts-culture|style|real-estate/luxury-homes)/",
+    re.IGNORECASE,
+)
+POLYMARKET_DENY_TAGS = {
+    "sports",
+    "esports",
+    "games",
+    "dota-2",
+    "counter-strike-2",
+    "cs2",
+    "soccer",
+    "ucl",
+    "nba",
+    "nba-finals",
+    "basketball",
+    "hockey",
+    "nhl",
+    "ncaa",
+    "ncaa-basketball",
+    "nfl",
+    "mlb",
+    "tennis",
+    "ufc",
+    "mma",
+    "f1",
+    "formula-1",
+    "cricket",
+    "rugby",
+    "golf",
+    "boxing",
+    "olympics",
+    "pop-culture",
+    "movies",
+    "music",
+    "tv",
+    "celebrities",
+    "awards",
+    "oscars",
+    "grammys",
+    "tweets-markets",
+    "elon-musk-tweets",
+    "crypto-prices",
+    "hit-price",
+    "multi-strikes",
+    "weather",
+    "temperature",
+}
+POLYMARKET_ALLOW_TAGS = {
+    "ai",
+    "tech",
+    "technology",
+    "science",
+    "openai",
+    "anthropic",
+    "nvidia",
+    "apple",
+    "google",
+    "meta",
+    "microsoft",
+    "tesla",
+    "spacex",
+    "semiconductors",
+    "robotics",
+    "software",
+    "ipo",
+    "economy",
+    "fed",
+    "fomc",
+    "fed-rates",
+    "finance",
+    "business",
+    "economic-policy",
+    "inflation",
+    "gdp",
+    "recession",
+    "stocks",
+    "earnings",
+    "tariffs",
+    "trade",
+    "geopolitics",
+    "politics",
+    "elections",
+    "us-presidential-election",
+    "world",
+    "china",
+    "europe",
+    "middle-east",
+    "regulation",
+    "antitrust",
+    "sec",
+}
+POLYMARKET_NOISE_TITLE_RE = re.compile(
+    r"(?:\bvs\.?\b|\bBO[35]\b|\btweets?\b|what\s+price\s+will\s+(?:bitcoin|ethereum|solana|xrp)\s+hit|"
+    r"\b(?:bitcoin|ethereum|solana|xrp)\s+(?:above|below|price)\b)",
     re.IGNORECASE,
 )
 MD_URL_RE = re.compile(r"\]\((https?://[^)\s]+)\)")
@@ -262,12 +363,12 @@ def get_child_text(elem: ET.Element, *names: str) -> str:
     return ""
 
 
-def http_get(url: str, timeout: int) -> bytes:
+def http_get(url: str, timeout: int, accept: str | None = None) -> bytes:
     req = urllib.request.Request(
         url,
         headers={
             "User-Agent": USER_AGENT,
-            "Accept": "application/rss+xml, application/xml, application/json, text/xml;q=0.9, */*;q=0.8",
+            "Accept": accept or "application/rss+xml, application/xml, application/json, text/xml;q=0.9, */*;q=0.8",
         },
     )
     with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -492,6 +593,203 @@ def parse_rss_source(
     )
 
 
+def _parse_json_list(raw_val: Any) -> list[Any]:
+    if isinstance(raw_val, list):
+        return raw_val
+    if isinstance(raw_val, str):
+        try:
+            parsed = json.loads(raw_val)
+            if isinstance(parsed, list):
+                return parsed
+        except json.JSONDecodeError:
+            return []
+    return []
+
+
+def _format_usd_compact(amount: float) -> str:
+    if amount >= 1_000_000:
+        return f"${amount / 1_000_000:.2f}M"
+    if amount >= 1_000:
+        return f"${amount / 1_000:.1f}K"
+    return f"${amount:.0f}"
+
+
+def _extract_polymarket_lead(markets: list[dict[str, Any]]) -> tuple[str, float, float, float]:
+    """Return (lead_label, lead_prob, lead_delta_24h, max_abs_delta_24h)."""
+    active_markets = [
+        m for m in markets if isinstance(m, dict) and m.get("active", True) and not m.get("closed", False)
+    ]
+    if not active_markets:
+        active_markets = [m for m in markets if isinstance(m, dict)]
+
+    best_label = "Yes"
+    best_prob = -1.0
+    best_delta = 0.0
+    max_abs_delta = 0.0
+
+    is_multi = len(active_markets) > 1
+    for m in active_markets:
+        outcomes = _parse_json_list(m.get("outcomes"))
+        prices_raw = _parse_json_list(m.get("outcomePrices"))
+        try:
+            prices = [float(p) for p in prices_raw]
+        except (TypeError, ValueError):
+            prices = []
+
+        try:
+            delta = float(m.get("oneDayPriceChange") or 0.0)
+        except (TypeError, ValueError):
+            delta = 0.0
+        max_abs_delta = max(max_abs_delta, abs(delta))
+
+        if not prices:
+            continue
+
+        if is_multi:
+            prob = prices[0]
+            label = str(m.get("groupItemTitle") or m.get("question") or "Yes").strip()
+            m_delta = delta
+        else:
+            top_idx = max(range(len(prices)), key=lambda i: prices[i])
+            prob = prices[top_idx]
+            label = str(outcomes[top_idx]) if top_idx < len(outcomes) else f"Option {top_idx + 1}"
+            m_delta = delta if top_idx == 0 else -delta
+
+        if prob > best_prob:
+            best_prob = prob
+            best_label = label
+            best_delta = m_delta
+
+    if best_prob < 0:
+        best_prob = 0.0
+    return best_label, best_prob, best_delta, max_abs_delta
+
+
+def parse_polymarket(
+    src: dict[str, str],
+    raw_bytes: bytes,
+    now_utc: datetime,
+    window_hours: int,
+    tz: Any,
+    top_k: int = 10,
+    min_vol_24h: float = 5000.0,
+    swing_threshold: float = 0.08,
+) -> SourceResult:
+    try:
+        data = json.loads(raw_bytes.decode("utf-8", errors="replace"))
+    except json.JSONDecodeError as exc:
+        return SourceResult(
+            source_id=src["id"],
+            num=src["num"],
+            name=src["name"],
+            category=src["category"],
+            ok=False,
+            error=f"JSON 解析失败: {exc}",
+            note=f"JSON 解析失败: {exc}",
+        )
+
+    if not isinstance(data, list):
+        return SourceResult(
+            source_id=src["id"],
+            num=src["num"],
+            name=src["name"],
+            category=src["category"],
+            ok=False,
+            error="API 返回非数组结构",
+            note="API 返回非数组结构",
+        )
+
+    raw_count = len(data)
+    new_cutoff = now_utc - timedelta(hours=window_hours)
+    candidates: list[tuple[int, float, dict[str, Any], FeedItem]] = []
+    dropped_noise = 0
+
+    for ev in data:
+        if not isinstance(ev, dict):
+            continue
+        title = clean_html(str(ev.get("title") or ""), max_len=0)
+        slug = str(ev.get("slug") or "").strip()
+        if not title or not slug or POLYMARKET_NOISE_TITLE_RE.search(title):
+            dropped_noise += 1
+            continue
+
+        tag_slugs = {
+            str(t.get("slug") or "").strip().lower()
+            for t in (ev.get("tags") or [])
+            if isinstance(t, dict) and t.get("slug")
+        }
+        if tag_slugs & POLYMARKET_DENY_TAGS or not (tag_slugs & POLYMARKET_ALLOW_TAGS):
+            dropped_noise += 1
+            continue
+
+        try:
+            vol_24h = float(ev.get("volume24hr") or 0.0)
+            liquidity = float(ev.get("liquidity") or 0.0)
+        except (TypeError, ValueError):
+            vol_24h, liquidity = 0.0, 0.0
+
+        if vol_24h < min_vol_24h or liquidity < min_vol_24h:
+            dropped_noise += 1
+            continue
+
+        markets = ev.get("markets") or []
+        lead_label, lead_prob, lead_delta, max_abs_delta = _extract_polymarket_lead(markets)
+        created_dt = parse_datetime_value(str(ev.get("createdAt") or ev.get("startDate") or ""))
+        is_new = created_dt is not None and created_dt >= new_cutoff
+        is_swing = max_abs_delta >= swing_threshold
+
+        tier = 1 if (is_swing or is_new) else 0
+        delta_pct = lead_delta * 100.0
+        delta_str = f"{delta_pct:+.1f}% 24h"
+        lead_clean = sanitize_md_inline(clean_html(lead_label, max_len=45))
+        meta: list[str] = [
+            f"Lead: {lead_clean} {lead_prob * 100:.1f}% ({delta_str})",
+            f"24h Vol: {_format_usd_compact(vol_24h)}",
+        ]
+        signals: list[str] = []
+        if is_swing:
+            signals.append(f"Odds Swing (max Δ{max_abs_delta * 100:.1f}%)")
+        if is_new:
+            signals.append("New Market (24h)")
+        if signals:
+            meta.append(f"Signal: {', '.join(signals)}")
+
+        matched_tags = sorted(tag_slugs & POLYMARKET_ALLOW_TAGS)[:3]
+        if matched_tags:
+            meta.append(f"Tags: {', '.join(matched_tags)}")
+
+        link = f"https://polymarket.com/event/{slug}"
+        summary = clean_html(str(ev.get("description") or ""), max_len=140)
+        item = FeedItem(
+            title=title,
+            link=link,
+            summary=summary,
+            published=format_local_dt(created_dt, tz, fallback="Active Market"),
+            source=src["name"],
+            category=src["category"],
+            meta=meta,
+        )
+        candidates.append((tier, vol_24h, ev, item))
+
+    candidates.sort(key=lambda row: (row[0], row[1]), reverse=True)
+    selected = candidates[:top_k]
+    items = [row[3] for row in selected]
+    tier1_count = sum(1 for row in selected if row[0] == 1)
+
+    return SourceResult(
+        source_id=src["id"],
+        num=src["num"],
+        name=src["name"],
+        category=src["category"],
+        ok=True,
+        items=items,
+        note=(
+            f"API 返回 {raw_count} 条，过滤噪音/低流动性 {dropped_noise} 条，"
+            f"混合入选 Top {len(items)}（异动/新上线 {tier1_count} 条）"
+        ),
+    )
+
+
 def parse_hf_papers(src: dict[str, str], raw_bytes: bytes, tz: Any, top_k: int = 15) -> SourceResult:
     try:
         data = json.loads(raw_bytes.decode("utf-8", errors="replace"))
@@ -656,8 +954,9 @@ def fetch_one(
     timeout: int,
 ) -> SourceResult:
     primary_timeout = min(timeout, 10) if src["id"] == "hn" else timeout
+    accept_hdr = "application/json, */*;q=0.8" if src["kind"] == "json" else None
     try:
-        raw_bytes = http_get(src["url"], timeout=primary_timeout)
+        raw_bytes = http_get(src["url"], timeout=primary_timeout, accept=accept_hdr)
     except Exception as exc:
         if isinstance(exc, urllib.error.HTTPError):
             msg = f"HTTP {exc.code}: {exc.reason}"
@@ -678,6 +977,8 @@ def fetch_one(
         return SourceResult(src["id"], src["num"], src["name"], src["category"], False, error=msg, note=msg)
 
     if src["kind"] == "json":
+        if src["id"] == "polymarket":
+            return parse_polymarket(src, raw_bytes, now_utc=now_utc, window_hours=window_hours, tz=tz)
         return parse_hf_papers(src, raw_bytes, tz=tz)
     return parse_rss_source(src, raw_bytes, now_utc=now_utc, window_hours=window_hours, tz=tz)
 
@@ -770,7 +1071,7 @@ def render_markdown(
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Fetch and clean Daily Alpha 8 sources and write {YYYY-MM-DD}.md."
+        description="Fetch and clean Daily Alpha 9 sources and write {YYYY-MM-DD}.md."
     )
     parser.add_argument(
         "--output-dir",

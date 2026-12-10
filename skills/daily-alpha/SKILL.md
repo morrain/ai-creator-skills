@@ -1,11 +1,11 @@
 ---
 name: daily-alpha
-description: 每日 AI/科技 与 财经/投资 情报聚合、Top 10 选题及交互式深度研究闭环技能。当用户触发“daily-alpha”、“每日情报”、“今日 Alpha”、“海外科技财经日报”或需要从 Techmeme、Hacker News、Hugging Face Daily Papers、GitHub Trending、Bloomberg、FT、CNBC、WSJ 聚合高信噪比情报、生成 Top 10 选题并按需展开中文深度研究时调用。
+description: 每日 AI/科技 与 财经/投资 情报聚合、Top 10 选题及交互式深度研究闭环技能。当用户触发“daily-alpha”、“每日情报”、“今日 Alpha”、“海外科技财经日报”或需要从 Techmeme、Hacker News、Hugging Face Daily Papers、GitHub Trending、Bloomberg、FT、CNBC、WSJ、Polymarket 聚合高信噪比情报、生成 Top 10 选题并按需展开中文深度研究时调用。
 ---
 
 # Daily Alpha Skill
 
-本技能指导 AI Agent 通过确定性脚本并发抓取全球 **AI / 科技** 与 **财经 / 投资** 两大核心赛道的 8 个高信噪比海外数据源（7 个标准 RSS + 1 个官方 JSON API），完成 24 小时清洗与跨日 `[延续]` 软标记，直接落盘纯英文原始清洗池 `daily-alpha/raw/{YYYY-MM-DD}.md`，并将全中文精选 **Top 10** 日报同步存档至 `daily-alpha/{YYYY-MM-DD}.md` 及在对话中完整直出；用户回复选题编号后，可无缝进入多代理并行深度研究并将中文研报落盘至 `deep-research/{YYYY-MM-DD}-{话题名}.md`。
+本技能指导 AI Agent 通过确定性脚本并发抓取全球 **AI / 科技** 与 **财经 / 投资** 两大核心赛道的 9 个高信噪比海外数据源（7 个标准 RSS + 2 个官方 JSON API），完成 24 小时清洗与跨日 `[延续]` 软标记，直接落盘纯英文原始清洗池 `daily-alpha/raw/{YYYY-MM-DD}.md`，并将全中文精选 **Top 10** 日报同步存档至 `daily-alpha/{YYYY-MM-DD}.md` 及在对话中完整直出；用户回复选题编号后，可无缝进入多代理并行深度研究并将中文研报落盘至 `deep-research/{YYYY-MM-DD}-{话题名}.md`。
 
 > **产物目录约定（基于 `--output-dir`，默认当前工作区）**：
 > - **原始清洗池（纯英文，脚本自动写入）**：`<output-dir>/daily-alpha/raw/{YYYY-MM-DD}.md`
@@ -19,7 +19,7 @@ description: 每日 AI/科技 与 财经/投资 情报聚合、Top 10 选题及�
 
 ---
 
-## 一、 8 大核心数据源与清洗规则（已固化于脚本）
+## 一、 9 大核心数据源与清洗规则（已固化于脚本）
 
 全部抓取与清洗逻辑已封装于 [fetch_daily_alpha.py](scripts/fetch_daily_alpha.py)（纯 Python 标准库，无第三方依赖）。下表用于审计与无 Python 环境降级参考：
 
@@ -32,7 +32,7 @@ description: 每日 AI/科技 与 财经/投资 情报聚合、Top 10 选题及�
 | 3 | **Hugging Face Daily Papers** | `https://huggingface.co/api/daily_papers` | 官方 JSON API；按 `paper.upvotes` 降序取 Top 15；构造 `https://huggingface.co/papers/{paper.id}`，保留机构名、`upvotes` 与 `githubRepo`/Stars；以 `submittedOnDailyAt` 为时间基准 |
 | 4 | **GitHub Trending** | `https://mshibanami.github.io/GitHubTrendingRSS/daily/all.xml` | RSS 2.0；**无条目级 `pubDate`**，保留当日全部在榜项目；剥离 HTML 并截断超长 README 至 ~320 字符 |
 
-### 赛道 B：财经 / 投资（4 个信源）
+### 赛道 B：财经 / 投资（5 个信源）
 
 | 序号 | 信源名称 | 抓取地址 | 核心清洗规则 |
 | :--- | :--- | :--- | :--- |
@@ -40,6 +40,7 @@ description: 每日 AI/科技 与 财经/投资 情报聚合、Top 10 选题及�
 | 6 | **Financial Times (FT) Markets** | `https://www.ft.com/markets?format=rss` | RSS 2.0；24h（±1h 缓冲）时间窗；一句话导语，入选 Top 10 候选按需联网补全 |
 | 7 | **CNBC World** | `https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100727362` | RSS 2.0；24h（±1h 缓冲）时间窗；检查 `sponsored=true` 剔除推广；过滤 `Live updates`/`Live blog` 滚动直播帖；无付费墙可辅助交叉核验 |
 | 8 | **WSJ Markets** | `https://feeds.content.dowjones.io/public/rss/RSSMarketsMain` | RSS 2.0；24h（±1h 缓冲）时间窗；剔除 `Buyside` / 生活消费导购与滚动直播帖；入选 Top 10 候选必须联网补全 |
+| 9 | **Polymarket** | `https://gamma-api.polymarket.com/events?active=true&closed=false&limit=50&order=volume24hr&ascending=false` | 官方 Gamma JSON API；按标签白名单/黑名单保留 AI/科技与宏观/财经/地缘事件（剔除体育/电竞/娱乐/短线币价赌局），过滤 24h 成交额/流动性 `< $5K` 盘口；优先入选 24h 赔率异动（`≥8%`）或 24h 新上线事件，再按 24h 成交额补足 Top 10，仅展示最领先选项赔率与 24h 变化 |
 
 ---
 
@@ -59,9 +60,9 @@ python3 <skill_dir>/scripts/fetch_daily_alpha.py \
 
 **脚本自动完成以下工作**：
 1. 按指定 `--tz` 确定基准日期 `{YYYY-MM-DD}`（避免 UTC `00:00` 跨日偏移）。
-2. 并发拉取 8 大信源并按逐源规则清洗，单源失败自动记录原因不阻断。
+2. 并发拉取 9 大信源并按逐源规则清洗，单源失败自动记录原因不阻断。
 3. 扫描 `<output-dir>/daily-alpha/raw/` 下前 `--history-days` 天的历史 `{YYYY-MM-DD}.md`（兼容回退扫描 `<output-dir>/{YYYY-MM-DD}.md` 旧路径），对规范化后的历史链接执行比对：若条目已在近两日出现过，**保留条目但打上 `` `[延续]` `` 软标记**。
-4. 直接将**纯英文原始清洗池**写入 `<output-dir>/daily-alpha/raw/{YYYY-MM-DD}.md`（目录自动创建，同名文件直接覆盖），包含顶部概览、8 信源抓取状态汇总表与两大板块全量条目（原始英文标题、精确原文链接、发布时间、关键热度指标与清洗摘要），并在 stdout 输出汇总 JSON（含 `raw_output_path`、`top10_output_path` 与统计计数）。
+4. 直接将**纯英文原始清洗池**写入 `<output-dir>/daily-alpha/raw/{YYYY-MM-DD}.md`（目录自动创建，同名文件直接覆盖），包含顶部概览、9 信源抓取状态汇总表与两大板块全量条目（原始英文标题、精确原文链接、发布时间、关键热度指标与清洗摘要），并在 stdout 输出汇总 JSON（含 `raw_output_path`、`top10_output_path` 与统计计数）。
 
 > 若运行环境无 Python 3.9+，可按第一节逐源规则降级使用 PowerShell / `curl` 抓取并按相同纯英文结构落盘 `<output-dir>/daily-alpha/raw/{YYYY-MM-DD}.md`。
 
@@ -97,12 +98,12 @@ python3 <skill_dir>/scripts/fetch_daily_alpha.py \
 2. **在当前对话完整直出 Top 10**：将同样的 Top 10 内容在当前对话回复中完整输出，顶部同时附上**Top 10 存档**与**原始情报池**两个可点击的 `file://` 链接，并在末尾追加选号引导。
 
 **严格格式规范**：
-顶部简要交代 8 信源抓取状态与文件链接，紧接展开 Top 1 ~ Top 10。每条选题**必须严格包含以下 4 项**，缺一不可：
+顶部简要交代 9 信源抓取状态与文件链接，紧接展开 Top 1 ~ Top 10。每条选题**必须严格包含以下 4 项**，缺一不可：
 
 ```markdown
 # {YYYY-MM-DD} Daily Alpha Top 10
 
-> **信源状态**：8 个信源成功 X 个（受限或降级源简要注明原因；共清洗 N 条，其中延续 M 条） | **Top 10 存档**：[`daily-alpha/{YYYY-MM-DD}.md`](file:///绝对路径/daily-alpha/{YYYY-MM-DD}.md) | **原始情报池**：[`daily-alpha/raw/{YYYY-MM-DD}.md`](file:///绝对路径/daily-alpha/raw/{YYYY-MM-DD}.md)
+> **信源状态**：9 个信源成功 X 个（受限或降级源简要注明原因；共清洗 N 条，其中延续 M 条） | **Top 10 存档**：[`daily-alpha/{YYYY-MM-DD}.md`](file:///绝对路径/daily-alpha/{YYYY-MM-DD}.md) | **原始情报池**：[`daily-alpha/raw/{YYYY-MM-DD}.md`](file:///绝对路径/daily-alpha/raw/{YYYY-MM-DD}.md)
 > **筛选基准**：跨平台影响力 × 深度挖掘潜力 × 赛道相关性（`[延续]` 条目默认降权）
 
 ---
