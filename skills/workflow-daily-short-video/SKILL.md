@@ -166,7 +166,13 @@ description: 零依赖的每日短视频（≤30s）全自动编排 Skill。读�
    - 通过 `chrome-devtools` MCP 控制用户本地 Chrome 打开 `https://flow.google.com`：
      - 若今日选用 `editorial_2d`（风格 D），上传 `mascot_ref.png` 作为参考图；其余风格（`cinematic_surreal` / `macro_tech` / `cyber_kinetic`）直接纯文本生成。
      - 依次提交 `cover_raw.png`（Image, 9:16）以及 `02_script_and_copy.json` 中定义的全部 `unit_XX_raw.mp4`（各自对应 `4s/6s/8s/10s`, `9:16`）。
-     - **直传落盘（优先）**：生成完成后，优先通过 `chrome-devtools` MCP 的 `evaluate_script` 在浏览器页面上下文中直接 `fetch` 对应的媒体资源（转 Base64 返回给 VPS 并解码保存至 `{YYYY-MM-DD}/cover/cover_raw.png` 及各 `{YYYY-MM-DD}/unit_XX/unit_XX_raw.mp4`），无需依赖本地下载目录或同步盘延迟。
+     - **同源直传落盘（绕过 CORS 且不占上下文）**：由于 `flow.google.com` 页内直接 `fetch` 重定向源站 `googlevideo.com` 会触发跨域 CORS，生成完成后先用 `evaluate_script` 读取目标 `<video>` / `<img>` 的 `currentSrc` / `src` 链接（仅返回 URL 字符串），再调用内置脚本通过 `127.0.0.1:9222` 临时打开同源标签页直传落盘：
+       ```bash
+       node /root/codes/ai-creator-skills/skills/workflow-daily-short-video/scripts/fetch_flow_media.mjs \
+         --url "<flow_media_url>" \
+         --out "/root/gdrive/daily-alpha-studio/short-videos/{YYYY-MM-DD}/unit_01/unit_01_raw.mp4"
+       ```
+       （`cover_raw.png` 与各 `unit_XX_raw.mp4` 均按此方式落盘，脚本执行完毕会自动关闭临时标签页。）
      - 确认 `cover/cover_raw.png` 及全部 `unit_XX/unit_XX_raw.mp4` 落盘后，立即自动进入 **Step 5**。
    - **中途异常秒切**：若在自动操作过程中遇到 Google 登录失效、人机校验（CAPTCHA）、隧道断开或配额报错，**立即停止自动重试**，转入下方分支 B。
 3. **分支 B · 隧道未连通或中途异常（秒切方案 1 人工接力，绝不降级）**：
