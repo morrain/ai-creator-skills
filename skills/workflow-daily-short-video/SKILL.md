@@ -166,6 +166,7 @@ description: 零依赖的每日短视频（≤30s）全自动编排 Skill。读�
    - 通过 `chrome-devtools` MCP 控制用户本地 Chrome 打开 `https://flow.google.com`：
      - 若今日选用 `editorial_2d`（风格 D），上传 `mascot_ref.png` 作为参考图；其余风格（`cinematic_surreal` / `macro_tech` / `cyber_kinetic`）直接纯文本生成。
      - 依次提交 `cover_raw.png`（Image, 9:16）以及 `02_script_and_copy.json` 中定义的全部 `unit_XX_raw.mp4`（各自对应 `4s/6s/8s/10s`, `9:16`）。
+     - **直传落盘（优先）**：生成完成后，优先通过 `chrome-devtools` MCP 的 `evaluate_script` 在浏览器页面上下文中直接 `fetch` 对应的媒体资源（转 Base64 返回给 VPS 并解码保存至 `{YYYY-MM-DD}/cover/cover_raw.png` 及各 `{YYYY-MM-DD}/unit_XX/unit_XX_raw.mp4`），无需依赖本地下载目录或同步盘延迟。
      - 确认 `cover/cover_raw.png` 及全部 `unit_XX/unit_XX_raw.mp4` 落盘后，立即自动进入 **Step 5**。
    - **中途异常秒切**：若在自动操作过程中遇到 Google 登录失效、人机校验（CAPTCHA）、隧道断开或配额报错，**立即停止自动重试**，转入下方分支 B。
 3. **分支 B · 隧道未连通或中途异常（秒切方案 1 人工接力，绝不降级）**：
