@@ -29,6 +29,9 @@ MAX_TOTAL_DURATION_SEC = 30.5
 MAX_UNIT_DURATION_SEC = 10.5
 SAFE_TOP_Y = 220
 SAFE_BOTTOM_Y = 1460
+COVER_SAFE_TOP_Y = 400
+COVER_SIDE_MARGIN = 80
+COVER_MAX_TEXT_W = TARGET_W - 2 * COVER_SIDE_MARGIN
 
 THEMES = {
     "cinematic_surreal": {
@@ -133,17 +136,51 @@ def probe_media(ffprobe_bin: str, media_path: Path) -> dict:
 
 
 def split_cover_title(title: str) -> tuple[str, str]:
-    """Split cover title into two balanced lines (hook + punchline)."""
+    """Split cover title into two visually balanced lines (hook + punchline)."""
     title = title.strip()
     if not title:
         return ("", "")
-    m = re.match(r"^(.{2,10}[？！，：?!,:])(.{2,10})$", title)
+    m = re.match(r"^(.{2,12}[？！，：?!,:])(.{2,12})$", title)
     if m:
         return (m.group(1).strip(), m.group(2).strip())
-    if len(title) <= 6:
+    total_w = visual_width(title)
+    if total_w <= 6.5:
         return (title, "")
-    mid = (len(title) + 1) // 2
-    return (title[:mid], title[mid:])
+
+    target_w = total_w / 2.0
+    best_idx = 1
+    best_diff = float("inf")
+    cur_w = 0.0
+    for idx, ch in enumerate(title[:-1], start=1):
+        cur_w += 0.58 if ord(ch) < 128 else 1.0
+        # Penalize splitting inside an alphanumeric token so ASCII words/numbers stay intact.
+        is_mid_ascii = ch.isascii() and ch.isalnum() and title[idx].isascii() and title[idx].isalnum()
+        penalty = 2.5 if is_mid_ascii else 0.0
+        diff = abs(cur_w - target_w) + penalty
+        if diff < best_diff:
+            best_diff = diff
+            best_idx = idx
+    return (title[:best_idx].strip(), title[best_idx:].strip())
+
+
+def fit_font_size(
+    text: str,
+    base_size: int,
+    min_size: int,
+    max_width: float,
+    letter_spacing: float = 0.0,
+) -> int:
+    """Scale font size down within [min_size, base_size] so text fits inside max_width."""
+    text = text.strip()
+    if not text or max_width <= 0:
+        return base_size
+    spacing_w = max(0, len(text) - 1) * letter_spacing
+    est_w = visual_width(text) * base_size * 1.04 + spacing_w
+    if est_w <= max_width:
+        return base_size
+    available = max(1.0, max_width - spacing_w)
+    scaled = int(available / (max(visual_width(text), 0.5) * 1.04))
+    return max(min_size, min(base_size, scaled))
 
 
 def visual_width(text: str) -> float:
@@ -241,32 +278,43 @@ def build_cover_svg(
     shadow_opacity = "0.75" if theme["is_dark"] else "0.18"
     shadow_color = "#000000" if theme["is_dark"] else "#18181B"
 
+    eyebrow_clean = eyebrow.strip()
+    eyebrow_text = html.escape(eyebrow_clean)
+    eyebrow_w = min(COVER_MAX_TEXT_W, max(340, int(visual_width(eyebrow_clean) * 28 + 108)))
+    eyebrow_x = (TARGET_W - eyebrow_w) // 2
+    eyebrow_y = COVER_SAFE_TOP_Y
+    eyebrow_font_size = fit_font_size(eyebrow_clean, 25, 18, eyebrow_w - 84, letter_spacing=2)
+
+    line1_size = fit_font_size(line1, 94, 54, COVER_MAX_TEXT_W, letter_spacing=2)
+    line1_y = eyebrow_y + 150
+
     line2_svg = ""
-    sub_y = 431
+    sub_y = line1_y + 110
     if line2:
+        line2_size = fit_font_size(line2, 112, 58, COVER_MAX_TEXT_W, letter_spacing=3)
+        line2_y = line1_y + 132
         line2_svg = (
-            f'<text x="540" y="446" text-anchor="middle" '
-            f'font-family="{html.escape(font_name)}, sans-serif" font-size="112" '
+            f'<text x="540" y="{line2_y}" text-anchor="middle" '
+            f'font-family="{html.escape(font_name)}, sans-serif" font-size="{line2_size}" '
             f'font-weight="900" letter-spacing="3" fill="{theme["accent"]}" '
             f'filter="url(#textShadow)">{html.escape(line2)}</text>'
         )
-        sub_y = 544
+        sub_y = line2_y + 104
 
     sub_svg = ""
-    if subtitle.strip():
-        sub_escaped = highlight_tspans(subtitle.strip(), theme["title_primary"], theme["accent"])
-        pill_w = min(900, max(440, int(visual_width(subtitle.strip()) * 42 + 120)))
+    sub_clean = subtitle.strip()
+    if sub_clean:
+        sub_escaped = highlight_tspans(sub_clean, theme["title_primary"], theme["accent"])
+        pill_w = min(COVER_MAX_TEXT_W, max(440, int(visual_width(sub_clean) * 42 + 120)))
         pill_x = (TARGET_W - pill_w) // 2
+        sub_font_size = fit_font_size(sub_clean, 38, 24, pill_w - 64, letter_spacing=1)
+        sub_text_y = sub_y + 37 + int(sub_font_size * 0.34)
         sub_svg = f"""
   <rect x="{pill_x}" y="{sub_y}" width="{pill_w}" height="74" rx="37"
         fill="{theme['pill_bg']}" stroke="{theme['accent_border']}" stroke-width="2"/>
-  <text x="540" y="{sub_y + 49}" text-anchor="middle"
-        font-family="{html.escape(font_name)}, sans-serif" font-size="38"
+  <text x="540" y="{sub_text_y}" text-anchor="middle"
+        font-family="{html.escape(font_name)}, sans-serif" font-size="{sub_font_size}"
         font-weight="700" letter-spacing="1">{sub_escaped}</text>"""
-
-    eyebrow_text = html.escape(eyebrow)
-    eyebrow_w = min(720, max(340, int(visual_width(eyebrow) * 28 + 100)))
-    eyebrow_x = (TARGET_W - eyebrow_w) // 2
 
     svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{TARGET_W}" height="{TARGET_H}" viewBox="0 0 {TARGET_W} {TARGET_H}">
   <defs>
@@ -280,22 +328,22 @@ def build_cover_svg(
     </filter>
   </defs>
 
-  <rect x="0" y="0" width="{TARGET_W}" height="760" fill="url(#topScrim)"/>
+  <rect x="0" y="0" width="{TARGET_W}" height="980" fill="url(#topScrim)"/>
 
-  <rect x="{eyebrow_x}" y="180" width="{eyebrow_w}" height="48" rx="24"
+  <rect x="{eyebrow_x}" y="{eyebrow_y}" width="{eyebrow_w}" height="48" rx="24"
         fill="{theme['pill_bg']}" stroke="{theme['card_border']}" stroke-width="1.5"/>
-  <circle cx="{eyebrow_x + 30}" cy="204" r="6" fill="{theme['accent']}"/>
-  <text x="{540 + 10}" y="213" text-anchor="middle"
-        font-family="{html.escape(font_name)}, sans-serif" font-size="25"
+  <circle cx="{eyebrow_x + 28}" cy="{eyebrow_y + 24}" r="6" fill="{theme['accent']}"/>
+  <text x="{eyebrow_x + 28 + (eyebrow_w - 28) // 2}" y="{eyebrow_y + 33}" text-anchor="middle"
+        font-family="{html.escape(font_name)}, sans-serif" font-size="{eyebrow_font_size}"
         font-weight="700" letter-spacing="2" fill="{theme['title_secondary']}">{eyebrow_text}</text>
 
-  <text x="540" y="328" text-anchor="middle"
-        font-family="{html.escape(font_name)}, sans-serif" font-size="94"
+  <text x="540" y="{line1_y}" text-anchor="middle"
+        font-family="{html.escape(font_name)}, sans-serif" font-size="{line1_size}"
         font-weight="900" letter-spacing="2" fill="{theme['title_primary']}"
         filter="url(#textShadow)">{html.escape(line1)}</text>
   {line2_svg}
 
-  <rect x="492" y="{sub_y - 32}" width="96" height="5" rx="2.5" fill="{theme['accent']}"/>
+  <rect x="492" y="{sub_y - 34}" width="96" height="5" rx="2.5" fill="{theme['accent']}"/>
   {sub_svg}
 </svg>
 """
