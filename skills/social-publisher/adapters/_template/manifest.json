@@ -1,0 +1,13 @@
+{
+  "platform": "_template",
+  "display_name": "Platform Template",
+  "creator_url": "https://example.com/creator",
+  "capabilities": {
+    "video": {
+      "entry": "video.mjs",
+      "max_title_length": 30,
+      "max_description_length": 1000,
+      "max_tags": 5
+    }
+  }
+}

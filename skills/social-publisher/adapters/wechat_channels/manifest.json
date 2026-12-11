@@ -1,0 +1,17 @@
+{
+  "platform": "wechat_channels",
+  "display_name": "微信视频号",
+  "creator_url": "https://channels.weixin.qq.com/platform/post/create",
+  "login_url_pattern": "login.html",
+  "capabilities": {
+    "video": {
+      "entry": "video.mjs",
+      "max_title_length": 16,
+      "title_overflow_behavior": "hard_block",
+      "max_description_length": 1000,
+      "max_tags": 10,
+      "max_duration_hours": 8,
+      "max_file_size_gb": 20
+    }
+  }
+}

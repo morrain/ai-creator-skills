@@ -1,0 +1,27 @@
+{
+  "platform": "xiaohongshu",
+  "display_name": "小红书创作服务平台",
+  "creator_url": "https://creator.xiaohongshu.com/publish/publish",
+  "login_url_pattern": "/login",
+  "capabilities": {
+    "video": {
+      "entry": "video.mjs",
+      "max_title_length": 20,
+      "title_overflow_behavior": "hard_block",
+      "max_description_length": 1000,
+      "max_tags": 10,
+      "max_duration_hours": 4,
+      "max_file_size_gb": 20
+    },
+    "image_text": {
+      "entry": "image_text.mjs",
+      "max_title_length": 20,
+      "title_overflow_behavior": "hard_block",
+      "max_description_length": 1000,
+      "max_images": 18,
+      "max_image_size_mb": 32,
+      "unsupported_image_formats": ["gif", "live"],
+      "max_tags": 10
+    }
+  }
+}

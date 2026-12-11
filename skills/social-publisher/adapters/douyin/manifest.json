@@ -1,0 +1,26 @@
+{
+  "platform": "douyin",
+  "display_name": "抖音创作者中心",
+  "creator_url": "https://creator.douyin.com/creator-micro/content/upload",
+  "login_indicator_text": "扫码登录",
+  "capabilities": {
+    "video": {
+      "entry": "video.mjs",
+      "max_title_length": 30,
+      "title_overflow_behavior": "counter_limit",
+      "max_description_length": 1000,
+      "max_tags": 5,
+      "max_duration_hours": 1,
+      "max_file_size_gb": 16
+    },
+    "image_text": {
+      "entry": "image_text.mjs",
+      "max_title_length": 30,
+      "max_description_length": 1000,
+      "max_images": 35,
+      "max_image_size_mb": 50,
+      "unsupported_image_formats": ["gif"],
+      "max_tags": 5
+    }
+  }
+}

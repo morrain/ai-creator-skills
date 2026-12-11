@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "publish_manifest.schema.json",
+  "title": "Publish Manifest",
+  "description": "Canonical input contract owned by social-publisher for multi-platform content publishing.",
+  "$comment": "Run `node ../social-publisher/scripts/publish_cli.mjs --capabilities` to fetch per-platform title/description/tag/image limits before generating overrides.",
+  "type": "object",
+  "required": ["content_type", "media", "common", "targets"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "string",
+      "default": "1.0"
+    },
+    "account": {
+      "type": "string",
+      "default": "default",
+      "description": "Logical account profile name mapped to a Chrome CDP port."
+    },
+    "content_type": {
+      "type": "string",
+      "enum": ["video", "image_text"]
+    },
+    "media": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "video_path": { "type": "string", "minLength": 1 },
+        "images": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "minItems": 1
+        },
+        "cover_path": { "type": "string", "minLength": 1 }
+      }
+    },
+    "common": {
+      "type": "object",
+      "required": ["title"],
+      "additionalProperties": false,
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "description": { "type": "string", "default": "" },
+        "tags": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "default": []
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "private", "unlisted"],
+          "default": "public"
+        },
+        "is_ai_generated": {
+          "type": "boolean",
+          "default": true,
+          "description": "Declare content as AI-assisted / AI-generated."
+        },
+        "is_original": {
+          "type": "boolean",
+          "default": true,
+          "description": "Declare content as original work on platforms with an originality toggle."
+        },
+        "collection": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional collection/playlist name; when omitted, adapters may auto-match from available collections."
+        }
+      }
+    },
+    "targets": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "minItems": 1
+    },
+    "overrides": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": { "type": "string", "minLength": 1 },
+          "description": { "type": "string" },
+          "tags": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "cover_path": { "type": "string", "minLength": 1 },
+          "visibility": {
+            "type": "string",
+            "enum": ["public", "private", "unlisted"]
+          },
+          "is_ai_generated": { "type": "boolean" },
+          "is_original": { "type": "boolean" },
+          "collection": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}
