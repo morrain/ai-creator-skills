@@ -27,6 +27,8 @@ TARGET_H = 1920
 TARGET_FPS = 30
 MAX_TOTAL_DURATION_SEC = 30.5
 MAX_UNIT_DURATION_SEC = 10.5
+SAFE_TOP_Y = 220
+SAFE_BOTTOM_Y = 1460
 
 THEMES = {
     "cinematic_surreal": {
@@ -240,15 +242,15 @@ def build_cover_svg(
     shadow_color = "#000000" if theme["is_dark"] else "#18181B"
 
     line2_svg = ""
-    sub_y = 355
+    sub_y = 431
     if line2:
         line2_svg = (
-            f'<text x="540" y="370" text-anchor="middle" '
+            f'<text x="540" y="446" text-anchor="middle" '
             f'font-family="{html.escape(font_name)}, sans-serif" font-size="112" '
             f'font-weight="900" letter-spacing="3" fill="{theme["accent"]}" '
             f'filter="url(#textShadow)">{html.escape(line2)}</text>'
         )
-        sub_y = 468
+        sub_y = 544
 
     sub_svg = ""
     if subtitle.strip():
@@ -278,16 +280,16 @@ def build_cover_svg(
     </filter>
   </defs>
 
-  <rect x="0" y="0" width="{TARGET_W}" height="680" fill="url(#topScrim)"/>
+  <rect x="0" y="0" width="{TARGET_W}" height="760" fill="url(#topScrim)"/>
 
-  <rect x="{eyebrow_x}" y="96" width="{eyebrow_w}" height="48" rx="24"
+  <rect x="{eyebrow_x}" y="180" width="{eyebrow_w}" height="48" rx="24"
         fill="{theme['pill_bg']}" stroke="{theme['card_border']}" stroke-width="1.5"/>
-  <circle cx="{eyebrow_x + 30}" cy="120" r="6" fill="{theme['accent']}"/>
-  <text x="{540 + 10}" y="129" text-anchor="middle"
+  <circle cx="{eyebrow_x + 30}" cy="204" r="6" fill="{theme['accent']}"/>
+  <text x="{540 + 10}" y="213" text-anchor="middle"
         font-family="{html.escape(font_name)}, sans-serif" font-size="25"
         font-weight="700" letter-spacing="2" fill="{theme['title_secondary']}">{eyebrow_text}</text>
 
-  <text x="540" y="252" text-anchor="middle"
+  <text x="540" y="328" text-anchor="middle"
         font-family="{html.escape(font_name)}, sans-serif" font-size="94"
         font-weight="900" letter-spacing="2" fill="{theme['title_primary']}"
         filter="url(#textShadow)">{html.escape(line1)}</text>
@@ -316,12 +318,12 @@ def build_top_layer_svg(
     shadow_op = "0.75" if theme["is_dark"] else "0.15"
 
     headline_svg = ""
-    scrim_h = 260
+    scrim_h = SAFE_TOP_Y + 140
     if headline.strip():
-        scrim_h = 380
+        scrim_h = SAFE_TOP_Y + 260
         hl_lines = wrap_lines(headline.strip(), max_units_per_line=15.0)[:2]
         for idx, line in enumerate(hl_lines):
-            ty = 238 + idx * 62
+            ty = SAFE_TOP_Y + 126 + idx * 62
             spans = highlight_tspans(line, theme["title_primary"], theme["accent"])
             headline_svg += (
                 f'<text x="80" y="{ty}" font-family="{html.escape(font_name)}, sans-serif" '
@@ -342,10 +344,10 @@ def build_top_layer_svg(
 
   <rect x="0" y="0" width="{TARGET_W}" height="{scrim_h}" fill="url(#topGrad)"/>
 
-  <rect x="80" y="108" width="{badge_w}" height="54" rx="27"
+  <rect x="80" y="{SAFE_TOP_Y}" width="{badge_w}" height="54" rx="27"
         fill="{theme['pill_bg']}" stroke="{theme['accent_border']}" stroke-width="2"/>
-  <circle cx="114" cy="135" r="7" fill="{theme['accent']}"/>
-  <text x="136" y="145"
+  <circle cx="114" cy="{SAFE_TOP_Y + 27}" r="7" fill="{theme['accent']}"/>
+  <text x="136" y="{SAFE_TOP_Y + 37}"
         font-family="{html.escape(font_name)}, sans-serif" font-size="27"
         font-weight="800" letter-spacing="1.5" fill="{theme['title_primary']}">{html.escape(badge_text)}</text>
 
@@ -376,7 +378,7 @@ def build_card_layer_svg(
         sub_header_h = 68 if subtitle_text else 16
         box_h = 220
         card_h = 44 + sub_header_h + box_h + 28
-        card_y = 1545 - card_h
+        card_y = SAFE_BOTTOM_Y - card_h
 
         header_svg = ""
         if subtitle_text:
@@ -422,7 +424,7 @@ def build_card_layer_svg(
         sub_header_h = 68 if subtitle_text else 16
         box_h = 210
         card_h = 44 + sub_header_h + box_h + 28
-        card_y = 1545 - card_h
+        card_y = SAFE_BOTTOM_Y - card_h
 
         header_svg = ""
         if subtitle_text:
@@ -474,7 +476,7 @@ def build_card_layer_svg(
         pad_y = 38
         tag_h = 46 if layout == "conclusion" else 0
         card_h = pad_y * 2 + tag_h + len(lines) * line_h
-        card_y = 1545 - card_h
+        card_y = SAFE_BOTTOM_Y - card_h
 
         tag_svg = ""
         if layout == "conclusion":
@@ -509,7 +511,7 @@ def build_card_layer_svg(
       <feDropShadow dx="0" dy="14" stdDeviation="20" flood-color="#000000" flood-opacity="0.48"/>
     </filter>
   </defs>
-  <rect x="0" y="1380" width="{TARGET_W}" height="540" fill="url(#botGrad)"/>
+  <rect x="0" y="1220" width="{TARGET_W}" height="700" fill="url(#botGrad)"/>
   {body_svg}
 </svg>
 """
@@ -557,7 +559,7 @@ def render_unit_with_staggered_overlays(
         f"crop={TARGET_W}:{TARGET_H},fps={TARGET_FPS},format=yuv420p[bg];"
         f"[1:v]format=rgba,fade=t=in:st=0:d=0.30:alpha=1[top];"
         f"[2:v]format=rgba,fade=t=in:st={card_delay:.2f}:d=0.32:alpha=1[card];"
-        f"[bg][top]overlay=x=0:y='if(lt(t,0.32), -24*(1-t/0.32)*(1-t/0.32), 0)':shortest=1[bg1];"
+        f"[bg][top]overlay=x=0:y=0:shortest=1[bg1];"
         f"[bg1][card]overlay=x=0:y='if(lt(t,{card_delay:.2f}), 44, if(lt(t,{card_delay + 0.35:.2f}), 44*(1-(t-{card_delay:.2f})/0.35)*(1-(t-{card_delay:.2f})/0.35), 0))':shortest=1,format=yuv420p[v]"
     )
 
