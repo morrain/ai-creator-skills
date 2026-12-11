@@ -27,11 +27,89 @@ TARGET_H = 1920
 TARGET_FPS = 30
 MAX_TOTAL_DURATION_SEC = 30.5
 MAX_UNIT_DURATION_SEC = 10.5
-SAFE_TOP_Y = 220
+TRANSITION_DURATION_SEC = 0.35
+HEAD_AUDIO_FADE_SEC = 0.15
+TAIL_AUDIO_FADE_SEC = 0.35
+TITLE_CENTER_Y = TARGET_H // 3  # 640px: 1/3 vertical focal anchor
+TITLE_MAX_W = 920
 SAFE_BOTTOM_Y = 1460
+CENTER_CARD_Y = 1020
 COVER_SAFE_TOP_Y = 400
 COVER_SIDE_MARGIN = 80
 COVER_MAX_TEXT_W = TARGET_W - 2 * COVER_SIDE_MARGIN
+
+TYPOGRAPHY_STYLES = {
+    "editorial_minimal": {
+        "card_radius": 14,
+        "inner_radius": 10,
+        "box_for_text_card": False,
+        "show_left_bar": False,
+        "border_width": 1.2,
+        "is_geek": False,
+    },
+    "breaking_punch": {
+        "card_radius": 6,
+        "inner_radius": 4,
+        "box_for_text_card": True,
+        "show_left_bar": True,
+        "border_width": 2.5,
+        "is_geek": False,
+    },
+    "data_dashboard": {
+        "card_radius": 24,
+        "inner_radius": 16,
+        "box_for_text_card": True,
+        "show_left_bar": True,
+        "border_width": 1.8,
+        "is_geek": False,
+    },
+    "geek_radar": {
+        "card_radius": 10,
+        "inner_radius": 8,
+        "box_for_text_card": True,
+        "show_left_bar": False,
+        "border_width": 1.6,
+        "is_geek": True,
+    },
+}
+
+STYLE_DEFAULT_TYPOGRAPHY = {
+    "cinematic_surreal": "editorial_minimal",
+    "macro_tech": "data_dashboard",
+    "cyber_kinetic": "geek_radar",
+    "editorial_2d": "editorial_minimal",
+}
+
+PACE_CONFIGS = {
+    "cinematic": {
+        "trans_dur": 0.35,
+        "xfade": "fade",
+        "card_delay": 1.40,
+        "slide_px": 44,
+        "slide_dur": 0.35,
+    },
+    "punchy": {
+        "trans_dur": 0.25,
+        "xfade": "smoothleft",
+        "card_delay": 0.65,
+        "slide_px": 60,
+        "slide_dur": 0.22,
+    },
+    "steady": {
+        "trans_dur": 0.30,
+        "xfade": "dissolve",
+        "card_delay": 1.00,
+        "slide_px": 32,
+        "slide_dur": 0.30,
+    },
+}
+
+STYLE_DEFAULT_PACE = {
+    "cinematic_surreal": "cinematic",
+    "macro_tech": "steady",
+    "cyber_kinetic": "punchy",
+    "editorial_2d": "steady",
+}
 
 THEMES = {
     "cinematic_surreal": {
@@ -135,9 +213,14 @@ def probe_media(ffprobe_bin: str, media_path: Path) -> dict:
     return {"duration": duration, "has_audio": has_audio}
 
 
+def strip_highlight_markers(text: str) -> str:
+    """Remove [[...]] semantic highlight markers for width measurement and plain text."""
+    return text.replace("[[", "").replace("]]", "")
+
+
 def split_cover_title(title: str) -> tuple[str, str]:
     """Split cover title into two visually balanced lines (hook + punchline)."""
-    title = title.strip()
+    title = strip_highlight_markers(title).strip()
     if not title:
         return ("", "")
     m = re.match(r"^(.{2,12}[？！，：?!,:])(.{2,12})$", title)
@@ -171,21 +254,22 @@ def fit_font_size(
     letter_spacing: float = 0.0,
 ) -> int:
     """Scale font size down within [min_size, base_size] so text fits inside max_width."""
-    text = text.strip()
-    if not text or max_width <= 0:
+    plain = strip_highlight_markers(text).strip()
+    if not plain or max_width <= 0:
         return base_size
-    spacing_w = max(0, len(text) - 1) * letter_spacing
-    est_w = visual_width(text) * base_size * 1.04 + spacing_w
+    spacing_w = max(0, len(plain) - 1) * letter_spacing
+    est_w = visual_width(plain) * base_size * 1.04 + spacing_w
     if est_w <= max_width:
         return base_size
     available = max(1.0, max_width - spacing_w)
-    scaled = int(available / (max(visual_width(text), 0.5) * 1.04))
+    scaled = int(available / (max(visual_width(plain), 0.5) * 1.04))
     return max(min_size, min(base_size, scaled))
 
 
 def visual_width(text: str) -> float:
     """Approximate visual width in CJK character units."""
-    return sum(0.58 if ord(ch) < 128 else 1.0 for ch in text)
+    plain = strip_highlight_markers(text)
+    return sum(0.58 if ord(ch) < 128 else 1.0 for ch in plain)
 
 
 def wrap_lines(text: str, max_units_per_line: float = 13.0) -> list[str]:
@@ -215,23 +299,24 @@ def wrap_lines(text: str, max_units_per_line: float = 13.0) -> list[str]:
 
 
 def wrap_lines_hard(text: str, max_units_per_line: float) -> list[str]:
-    """Character-level fallback wrapping avoiding single-char orphans."""
+    """Character-level fallback wrapping avoiding single-char orphans and keeping [[...]] intact."""
     if visual_width(text) <= max_units_per_line:
         return [text]
+    tokens = re.findall(r"\[\[.*?\]\]|.", text)
     lines: list[str] = []
     cur = ""
     cur_w = 0.0
-    for ch in text:
-        w = 0.58 if ord(ch) < 128 else 1.0
+    for tok in tokens:
+        w = visual_width(tok)
         if cur and cur_w + w > max_units_per_line:
             lines.append(cur)
-            cur = ch
+            cur = tok
             cur_w = w
         else:
-            cur += ch
+            cur += tok
             cur_w += w
     if cur:
-        if len(cur) == 1 and lines:
+        if len(strip_highlight_markers(cur)) == 1 and lines:
             lines[-1] += cur
         else:
             lines.append(cur)
@@ -239,17 +324,26 @@ def wrap_lines_hard(text: str, max_units_per_line: float) -> list[str]:
 
 
 def highlight_tspans(line: str, base_color: str, accent_color: str) -> str:
-    """Render SVG <tspan> elements, highlighting numbers/percentages in accent_color."""
-    parts = re.split(r"([+-]?\d+(?:\.\d+)?[%倍亿万千美元+]?)", line)
-    out = []
-    for part in parts:
-        if not part:
+    """Render SVG <tspan> elements, highlighting [[keywords]] and numbers/percentages in accent_color."""
+    out: list[str] = []
+    segments = re.split(r"(\[\[.*?\]\])", line)
+    for seg in segments:
+        if not seg:
             continue
-        esc = html.escape(part)
-        if re.fullmatch(r"[+-]?\d+(?:\.\d+)?[%倍亿万千美元+]+", part) or re.fullmatch(r"[+-]?\d+(?:\.\d+)?", part):
-            out.append(f'<tspan fill="{accent_color}" font-weight="900">{esc}</tspan>')
-        else:
-            out.append(f'<tspan fill="{base_color}">{esc}</tspan>')
+        if seg.startswith("[[") and seg.endswith("]]"):
+            kw = html.escape(seg[2:-2])
+            if kw:
+                out.append(f'<tspan fill="{accent_color}" font-weight="900">{kw}</tspan>')
+            continue
+        parts = re.split(r"([+-]?\d+(?:\.\d+)?[%倍亿万千美元+]?)", seg)
+        for part in parts:
+            if not part:
+                continue
+            esc = html.escape(part)
+            if re.fullmatch(r"[+-]?\d+(?:\.\d+)?[%倍亿万千美元+]+", part) or re.fullmatch(r"[+-]?\d+(?:\.\d+)?", part):
+                out.append(f'<tspan fill="{accent_color}" font-weight="900">{esc}</tspan>')
+            else:
+                out.append(f'<tspan fill="{base_color}">{esc}</tspan>')
     return "".join(out)
 
 
@@ -271,15 +365,139 @@ def build_cover_svg(
     eyebrow: str,
     theme: dict,
     font_name: str,
+    cover_layout: str = "top_editorial",
 ) -> None:
-    """Generate an editorial, color-harmonized 1080x1920 cover overlay SVG."""
+    """Generate a 1080x1920 cover overlay SVG supporting top_editorial, center_poster, and bottom_magazine."""
     line1, line2 = split_cover_title(title)
     scrim = theme["scrim_rgb"]
     shadow_opacity = "0.75" if theme["is_dark"] else "0.18"
     shadow_color = "#000000" if theme["is_dark"] else "#18181B"
-
     eyebrow_clean = eyebrow.strip()
     eyebrow_text = html.escape(eyebrow_clean)
+    sub_clean = subtitle.strip()
+
+    if cover_layout == "center_poster":
+        eyebrow_w = min(COVER_MAX_TEXT_W, max(320, int(visual_width(eyebrow_clean) * 28 + 100)))
+        eyebrow_x = (TARGET_W - eyebrow_w) // 2
+        eyebrow_y = 720
+        eyebrow_font_size = fit_font_size(eyebrow_clean, 24, 18, eyebrow_w - 72, letter_spacing=2)
+
+        line1_size = fit_font_size(line1, 102, 56, COVER_MAX_TEXT_W, letter_spacing=2)
+        line1_y = 880
+        line2_svg = ""
+        sub_y = line1_y + 110
+        if line2:
+            line2_size = fit_font_size(line2, 118, 60, COVER_MAX_TEXT_W, letter_spacing=3)
+            line2_y = line1_y + 138
+            line2_svg = (
+                f'<text x="540" y="{line2_y}" text-anchor="middle" '
+                f'font-family="{html.escape(font_name)}, sans-serif" font-size="{line2_size}" '
+                f'font-weight="900" letter-spacing="3" fill="{theme["accent"]}" '
+                f'filter="url(#textShadow)">{html.escape(line2)}</text>'
+            )
+            sub_y = line2_y + 108
+
+        sub_svg = ""
+        if sub_clean:
+            sub_escaped = highlight_tspans(sub_clean, theme["title_primary"], theme["accent"])
+            pill_w = min(COVER_MAX_TEXT_W, max(440, int(visual_width(sub_clean) * 40 + 110)))
+            pill_x = (TARGET_W - pill_w) // 2
+            sub_font_size = fit_font_size(sub_clean, 36, 24, pill_w - 64, letter_spacing=1)
+            sub_text_y = sub_y + 36 + int(sub_font_size * 0.34)
+            sub_svg = f"""
+  <rect x="{pill_x}" y="{sub_y}" width="{pill_w}" height="72" rx="36"
+        fill="{theme['pill_bg']}" stroke="{theme['accent_border']}" stroke-width="2"/>
+  <text x="540" y="{sub_text_y}" text-anchor="middle"
+        font-family="{html.escape(font_name)}, sans-serif" font-size="{sub_font_size}"
+        font-weight="700" letter-spacing="1">{sub_escaped}</text>"""
+
+        svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{TARGET_W}" height="{TARGET_H}" viewBox="0 0 {TARGET_W} {TARGET_H}">
+  <defs>
+    <linearGradient id="centerScrim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="rgb({scrim})" stop-opacity="0"/>
+      <stop offset="30%" stop-color="rgb({scrim})" stop-opacity="0.68"/>
+      <stop offset="70%" stop-color="rgb({scrim})" stop-opacity="0.68"/>
+      <stop offset="100%" stop-color="rgb({scrim})" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="textShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="{shadow_color}" flood-opacity="{shadow_opacity}"/>
+    </filter>
+  </defs>
+  <rect x="0" y="540" width="{TARGET_W}" height="760" fill="url(#centerScrim)"/>
+  <rect x="{eyebrow_x}" y="{eyebrow_y}" width="{eyebrow_w}" height="46" rx="23"
+        fill="{theme['pill_bg']}" stroke="{theme['card_border']}" stroke-width="1.5"/>
+  <text x="540" y="{eyebrow_y + 31}" text-anchor="middle"
+        font-family="{html.escape(font_name)}, sans-serif" font-size="{eyebrow_font_size}"
+        font-weight="700" letter-spacing="2" fill="{theme['title_secondary']}">{eyebrow_text}</text>
+  <text x="540" y="{line1_y}" text-anchor="middle"
+        font-family="{html.escape(font_name)}, sans-serif" font-size="{line1_size}"
+        font-weight="900" letter-spacing="2" fill="{theme['title_primary']}"
+        filter="url(#textShadow)">{html.escape(line1)}</text>
+  {line2_svg}
+  <rect x="492" y="{sub_y - 34}" width="96" height="5" rx="2.5" fill="{theme['accent']}"/>
+  {sub_svg}
+</svg>
+"""
+        svg_path.write_text(svg, encoding="utf-8")
+        return
+
+    if cover_layout == "bottom_magazine":
+        base_y = 1120
+        eyebrow_font_size = fit_font_size(eyebrow_clean, 24, 18, COVER_MAX_TEXT_W, letter_spacing=2)
+        line1_size = fit_font_size(line1, 88, 52, COVER_MAX_TEXT_W - 24, letter_spacing=1.5)
+        line1_y = base_y + 76
+        line2_svg = ""
+        sub_y = line1_y + 64
+        if line2:
+            line2_size = fit_font_size(line2, 102, 56, COVER_MAX_TEXT_W - 24, letter_spacing=2)
+            line2_y = line1_y + 114
+            line2_svg = (
+                f'<text x="108" y="{line2_y}" '
+                f'font-family="{html.escape(font_name)}, sans-serif" font-size="{line2_size}" '
+                f'font-weight="900" letter-spacing="2" fill="{theme["accent"]}" '
+                f'filter="url(#textShadow)">{html.escape(line2)}</text>'
+            )
+            sub_y = line2_y + 62
+
+        sub_svg = ""
+        if sub_clean:
+            sub_escaped = highlight_tspans(sub_clean, theme["title_secondary"], theme["accent"])
+            sub_font_size = fit_font_size(sub_clean, 36, 24, COVER_MAX_TEXT_W - 24, letter_spacing=1)
+            sub_svg = (
+                f'<text x="108" y="{sub_y + 24}" '
+                f'font-family="{html.escape(font_name)}, sans-serif" font-size="{sub_font_size}" '
+                f'font-weight="700" letter-spacing="1">{sub_escaped}</text>'
+            )
+
+        bar_h = (sub_y + 40) - (base_y - 10)
+        svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{TARGET_W}" height="{TARGET_H}" viewBox="0 0 {TARGET_W} {TARGET_H}">
+  <defs>
+    <linearGradient id="botScrim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="rgb({scrim})" stop-opacity="0"/>
+      <stop offset="40%" stop-color="rgb({scrim})" stop-opacity="0.78"/>
+      <stop offset="100%" stop-color="rgb({scrim})" stop-opacity="0.88"/>
+    </linearGradient>
+    <filter id="textShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="12" flood-color="{shadow_color}" flood-opacity="{shadow_opacity}"/>
+    </filter>
+  </defs>
+  <rect x="0" y="920" width="{TARGET_W}" height="1000" fill="url(#botScrim)"/>
+  <rect x="80" y="{base_y - 10}" width="10" height="{bar_h}" rx="5" fill="{theme['accent']}"/>
+  <text x="108" y="{base_y + 12}"
+        font-family="{html.escape(font_name)}, sans-serif" font-size="{eyebrow_font_size}"
+        font-weight="800" letter-spacing="2" fill="{theme['accent']}">{eyebrow_text}</text>
+  <text x="108" y="{line1_y}"
+        font-family="{html.escape(font_name)}, sans-serif" font-size="{line1_size}"
+        font-weight="900" letter-spacing="1.5" fill="{theme['title_primary']}"
+        filter="url(#textShadow)">{html.escape(line1)}</text>
+  {line2_svg}
+  {sub_svg}
+</svg>
+"""
+        svg_path.write_text(svg, encoding="utf-8")
+        return
+
+    # Default: top_editorial
     eyebrow_w = min(COVER_MAX_TEXT_W, max(340, int(visual_width(eyebrow_clean) * 28 + 108)))
     eyebrow_x = (TARGET_W - eyebrow_w) // 2
     eyebrow_y = COVER_SAFE_TOP_Y
@@ -302,7 +520,6 @@ def build_cover_svg(
         sub_y = line2_y + 104
 
     sub_svg = ""
-    sub_clean = subtitle.strip()
     if sub_clean:
         sub_escaped = highlight_tspans(sub_clean, theme["title_primary"], theme["accent"])
         pill_w = min(COVER_MAX_TEXT_W, max(440, int(visual_width(sub_clean) * 42 + 120)))
@@ -352,88 +569,143 @@ def build_cover_svg(
 
 def build_top_layer_svg(
     svg_path: Path,
-    unit_index: int,
     kicker_label: str,
     headline: str,
     theme: dict,
     font_name: str,
 ) -> None:
-    """Layer 1: Top stage badge + optional thesis headline (enters immediately at t=0)."""
+    """Layer 1: Centered 1/3-screen thesis headline + optional topic-adaptive kicker (enters at t=0)."""
+    kicker_clean = kicker_label.strip()
+    headline_clean = headline.strip()
+    if not kicker_clean and not headline_clean:
+        svg_path.write_text(
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{TARGET_W}" height="{TARGET_H}" viewBox="0 0 {TARGET_W} {TARGET_H}"></svg>\n',
+            encoding="utf-8",
+        )
+        return
+
     scrim = theme["scrim_rgb"]
-    badge_text = f"0{unit_index} · {kicker_label}"
-    badge_w = min(680, max(280, int(visual_width(badge_text) * 32 + 96)))
     shadow_color = "#000000" if theme["is_dark"] else "#18181B"
-    shadow_op = "0.75" if theme["is_dark"] else "0.15"
+    shadow_op = "0.78" if theme["is_dark"] else "0.18"
 
     headline_svg = ""
-    scrim_h = SAFE_TOP_Y + 140
-    if headline.strip():
-        scrim_h = SAFE_TOP_Y + 260
-        hl_lines = wrap_lines(headline.strip(), max_units_per_line=15.0)[:2]
+    top_text_y = TITLE_CENTER_Y
+    bot_text_y = TITLE_CENTER_Y
+    if headline_clean:
+        hl_lines = wrap_lines(headline_clean, max_units_per_line=12.0)[:2]
+        hl_size = min(fit_font_size(ln, 60, 44, TITLE_MAX_W, letter_spacing=1.5) for ln in hl_lines)
+        line_gap = int(hl_size * 1.32)
+        first_ty = TITLE_CENTER_Y - ((len(hl_lines) - 1) * line_gap) // 2 + int(hl_size * 0.35)
+        top_text_y = first_ty - int(hl_size * 0.85)
+        bot_text_y = first_ty + (len(hl_lines) - 1) * line_gap + int(hl_size * 0.25)
+
         for idx, line in enumerate(hl_lines):
-            ty = SAFE_TOP_Y + 126 + idx * 62
+            ty = first_ty + idx * line_gap
             spans = highlight_tspans(line, theme["title_primary"], theme["accent"])
             headline_svg += (
-                f'<text x="80" y="{ty}" font-family="{html.escape(font_name)}, sans-serif" '
-                f'font-size="48" font-weight="900" letter-spacing="1" '
+                f'<text x="{TARGET_W // 2}" y="{ty}" text-anchor="middle" '
+                f'font-family="{html.escape(font_name)}, sans-serif" '
+                f'font-size="{hl_size}" font-weight="900" letter-spacing="1.5" '
                 f'filter="url(#topShadow)">{spans}</text>\n'
             )
 
+    badge_svg = ""
+    if kicker_clean:
+        badge_w = min(TITLE_MAX_W, max(240, int(visual_width(kicker_clean) * 28 + 92)))
+        badge_x = (TARGET_W - badge_w) // 2
+        badge_y = (top_text_y - 76) if headline_clean else (TITLE_CENTER_Y - 27)
+        badge_font_size = fit_font_size(kicker_clean, 25, 18, badge_w - 64, letter_spacing=1.5)
+        top_text_y = min(top_text_y, badge_y)
+        bot_text_y = max(bot_text_y, badge_y + 54)
+        badge_svg = f"""
+  <rect x="{badge_x}" y="{badge_y}" width="{badge_w}" height="52" rx="26"
+        fill="{theme['pill_bg']}" stroke="{theme['accent_border']}" stroke-width="1.8"/>
+  <circle cx="{badge_x + 30}" cy="{badge_y + 26}" r="6" fill="{theme['accent']}"/>
+  <text x="{badge_x + 30 + (badge_w - 30) // 2}" y="{badge_y + 35}" text-anchor="middle"
+        font-family="{html.escape(font_name)}, sans-serif" font-size="{badge_font_size}"
+        font-weight="800" letter-spacing="1.5" fill="{theme['title_primary']}">{html.escape(kicker_clean)}</text>"""
+
+    band_top = max(0, top_text_y - 110)
+    band_bot = min(TARGET_H, bot_text_y + 110)
+    band_h = max(1, band_bot - band_top)
+
     svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{TARGET_W}" height="{TARGET_H}" viewBox="0 0 {TARGET_W} {TARGET_H}">
   <defs>
-    <linearGradient id="topGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="rgb({scrim})" stop-opacity="0.78"/>
+    <linearGradient id="bandGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="rgb({scrim})" stop-opacity="0"/>
+      <stop offset="30%" stop-color="rgb({scrim})" stop-opacity="0.56"/>
+      <stop offset="70%" stop-color="rgb({scrim})" stop-opacity="0.56"/>
       <stop offset="100%" stop-color="rgb({scrim})" stop-opacity="0"/>
     </linearGradient>
     <filter id="topShadow" x="-15%" y="-15%" width="130%" height="140%">
-      <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="{shadow_color}" flood-opacity="{shadow_op}"/>
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="{shadow_color}" flood-opacity="{shadow_op}"/>
     </filter>
   </defs>
 
-  <rect x="0" y="0" width="{TARGET_W}" height="{scrim_h}" fill="url(#topGrad)"/>
-
-  <rect x="80" y="{SAFE_TOP_Y}" width="{badge_w}" height="54" rx="27"
-        fill="{theme['pill_bg']}" stroke="{theme['accent_border']}" stroke-width="2"/>
-  <circle cx="114" cy="{SAFE_TOP_Y + 27}" r="7" fill="{theme['accent']}"/>
-  <text x="136" y="{SAFE_TOP_Y + 37}"
-        font-family="{html.escape(font_name)}, sans-serif" font-size="27"
-        font-weight="800" letter-spacing="1.5" fill="{theme['title_primary']}">{html.escape(badge_text)}</text>
-
+  <rect x="0" y="{band_top}" width="{TARGET_W}" height="{band_h}" fill="url(#bandGrad)"/>
+  {badge_svg}
   {headline_svg}
 </svg>
 """
     svg_path.write_text(svg, encoding="utf-8")
 
 
+def compute_card_y(card_h: int, card_anchor: str) -> int:
+    """Compute card top Y coordinate based on anchor mode ('lower' or 'center')."""
+    if card_anchor == "center":
+        return max(420, min(SAFE_BOTTOM_Y - card_h, CENTER_CARD_Y - card_h // 2))
+    return SAFE_BOTTOM_Y - card_h
+
+
 def build_card_layer_svg(
     svg_path: Path,
     unit: dict,
     theme: dict,
+    typo_cfg: dict,
     font_name: str,
-) -> None:
-    """Layer 2: Lower-middle polymorphic card (hook / metrics / contrast / conclusion)."""
+) -> bool:
+    """Layer 2: Polymorphic card (hook / metrics / contrast / conclusion). Returns True if any content rendered."""
     layout = unit.get("layout", "hook")
     subtitle_text = unit.get("subtitle", "").strip()
+    card_anchor = unit.get("card_anchor", "lower")
+    card_tag = (unit.get("card_tag") or "").strip()
     scrim = theme["scrim_rgb"]
     card_w = 940
     card_x = (TARGET_W - card_w) // 2
+    r_outer = typo_cfg["card_radius"]
+    r_inner = typo_cfg["inner_radius"]
+    bw = typo_cfg["border_width"]
+
+    has_metrics = layout == "metrics" and bool(unit.get("metrics"))
+    has_contrast = layout == "contrast" and bool(unit.get("contrast"))
+    if not subtitle_text and not has_metrics and not has_contrast:
+        svg_path.write_text(
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{TARGET_W}" height="{TARGET_H}" viewBox="0 0 {TARGET_W} {TARGET_H}"></svg>\n',
+            encoding="utf-8",
+        )
+        return False
 
     body_svg = ""
-    if layout == "metrics" and unit.get("metrics"):
+    if has_metrics:
         metrics = unit["metrics"][:3]
         cols = len(metrics)
         gap = 18
         sub_header_h = 68 if subtitle_text else 16
-        box_h = 220
+        box_h = 240 if cols == 1 else 220
         card_h = 44 + sub_header_h + box_h + 28
-        card_y = SAFE_BOTTOM_Y - card_h
+        card_y = compute_card_y(card_h, card_anchor)
 
         header_svg = ""
         if subtitle_text:
             spans = highlight_tspans(subtitle_text, theme["title_primary"], theme["accent"])
-            header_svg = (
+            bar_svg = (
                 f'<rect x="{card_x + 28}" y="{card_y + 34}" width="8" height="42" rx="4" fill="{theme["accent"]}"/>'
-                f'<text x="{card_x + 52}" y="{card_y + 66}" font-family="{html.escape(font_name)}, sans-serif" '
+                if typo_cfg["show_left_bar"] else ""
+            )
+            tx = card_x + (52 if typo_cfg["show_left_bar"] else 32)
+            header_svg = (
+                f'{bar_svg}'
+                f'<text x="{tx}" y="{card_y + 66}" font-family="{html.escape(font_name)}, sans-serif" '
                 f'font-size="38" font-weight="900">{spans}</text>'
             )
 
@@ -447,39 +719,65 @@ def build_card_layer_svg(
             val = html.escape(str(m.get("value", "")))
             lbl = html.escape(str(m.get("label", "")))
             note = html.escape(str(m.get("note", "")))
-            val_size = 56 if len(val) <= 6 else 44
+            if cols == 1:
+                val_size = 104 if len(val) <= 6 else 78
+                lbl_y, val_y, note_y = box_y + 52, box_y + 150, box_y + 206
+                lbl_size, note_size = 30, 26
+            else:
+                val_size = 56 if len(val) <= 6 else 44
+                lbl_y, val_y, note_y = box_y + 52, box_y + 128, box_y + 184
+                lbl_size, note_size = 25, 23
             boxes_svg += f"""
-  <rect x="{bx}" y="{box_y}" width="{box_w}" height="{box_h}" rx="18"
+  <rect x="{bx}" y="{box_y}" width="{box_w}" height="{box_h}" rx="{r_inner}"
         fill="{theme['card_inner']}" stroke="{theme['accent_border']}" stroke-width="1.5"/>
-  <text x="{cx}" y="{box_y + 52}" text-anchor="middle"
-        font-family="{html.escape(font_name)}, sans-serif" font-size="25"
+  <text x="{cx}" y="{lbl_y}" text-anchor="middle"
+        font-family="{html.escape(font_name)}, sans-serif" font-size="{lbl_size}"
         font-weight="700" fill="{theme['title_secondary']}">{lbl}</text>
-  <text x="{cx}" y="{box_y + 128}" text-anchor="middle"
+  <text x="{cx}" y="{val_y}" text-anchor="middle"
         font-family="{html.escape(font_name)}, sans-serif" font-size="{val_size}"
         font-weight="900" fill="{theme['accent']}">{val}</text>
-  <text x="{cx}" y="{box_y + 184}" text-anchor="middle"
-        font-family="{html.escape(font_name)}, sans-serif" font-size="23"
+  <text x="{cx}" y="{note_y}" text-anchor="middle"
+        font-family="{html.escape(font_name)}, sans-serif" font-size="{note_size}"
         font-weight="600" fill="{theme['title_secondary']}">{note}</text>"""
 
+        geek_hdr = ""
+        if typo_cfg.get("is_geek"):
+            geek_hdr = (
+                f'<circle cx="{card_x + 32}" cy="{card_y + 22}" r="5" fill="{theme["danger"]}"/>'
+                f'<circle cx="{card_x + 50}" cy="{card_y + 22}" r="5" fill="{theme["accent"]}"/>'
+                f'<circle cx="{card_x + 68}" cy="{card_y + 22}" r="5" fill="{theme["title_secondary"]}"/>'
+            )
+
         body_svg = f"""
-  <rect x="{card_x}" y="{card_y}" width="{card_w}" height="{card_h}" rx="28"
-        fill="{theme['card_bg']}" stroke="{theme['card_border']}" stroke-width="2" filter="url(#cardShadow)"/>
+  <rect x="{card_x}" y="{card_y}" width="{card_w}" height="{card_h}" rx="{r_outer}"
+        fill="{theme['card_bg']}" stroke="{theme['card_border']}" stroke-width="{bw}" filter="url(#cardShadow)"/>
+  {geek_hdr}
   {header_svg}
   {boxes_svg}"""
 
-    elif layout == "contrast" and unit.get("contrast"):
+    elif has_contrast:
         c = unit["contrast"]
+        left_pct = c.get("left_pct")
+        right_pct = c.get("right_pct")
+        has_prob_bar = isinstance(left_pct, (int, float)) and isinstance(right_pct, (int, float)) and (left_pct + right_pct) > 0
+        prob_extra_h = 34 if has_prob_bar else 0
+
         sub_header_h = 68 if subtitle_text else 16
         box_h = 210
-        card_h = 44 + sub_header_h + box_h + 28
-        card_y = SAFE_BOTTOM_Y - card_h
+        card_h = 44 + sub_header_h + box_h + prob_extra_h + 28
+        card_y = compute_card_y(card_h, card_anchor)
 
         header_svg = ""
         if subtitle_text:
             spans = highlight_tspans(subtitle_text, theme["title_primary"], theme["accent"])
-            header_svg = (
+            bar_svg = (
                 f'<rect x="{card_x + 28}" y="{card_y + 34}" width="8" height="42" rx="4" fill="{theme["accent"]}"/>'
-                f'<text x="{card_x + 52}" y="{card_y + 66}" font-family="{html.escape(font_name)}, sans-serif" '
+                if typo_cfg["show_left_bar"] else ""
+            )
+            tx = card_x + (52 if typo_cfg["show_left_bar"] else 32)
+            header_svg = (
+                f'{bar_svg}'
+                f'<text x="{tx}" y="{card_y + 66}" font-family="{html.escape(font_name)}, sans-serif" '
                 f'font-size="38" font-weight="900">{spans}</text>'
             )
 
@@ -489,63 +787,122 @@ def build_card_layer_svg(
         lx = card_x + 28
         rx = lx + col_w + gap
 
+        left_title = str(c.get("left_title") or "").strip()
+        right_title = str(c.get("right_title") or "").strip()
+        text_top_offset = 106 if (left_title or right_title) else 66
+
         l_lines = wrap_lines(str(c.get("left_text", "")), 9.5)[:3]
         r_lines = wrap_lines(str(c.get("right_text", "")), 9.5)[:3]
         l_svg = "".join(
-            f'<text x="{lx + 24}" y="{box_y + 106 + i * 44}" font-family="{html.escape(font_name)}, sans-serif" '
-            f'font-size="32" font-weight="700" fill="{theme["title_secondary"]}">{html.escape(ln)}</text>'
+            f'<text x="{lx + 24}" y="{box_y + text_top_offset + i * 44}" font-family="{html.escape(font_name)}, sans-serif" '
+            f'font-size="32" font-weight="700">{highlight_tspans(ln, theme["title_secondary"], theme["danger"])}</text>'
             for i, ln in enumerate(l_lines)
         )
         r_svg = "".join(
-            f'<text x="{rx + 24}" y="{box_y + 106 + i * 44}" font-family="{html.escape(font_name)}, sans-serif" '
+            f'<text x="{rx + 24}" y="{box_y + text_top_offset + i * 44}" font-family="{html.escape(font_name)}, sans-serif" '
             f'font-size="32" font-weight="800">{highlight_tspans(ln, theme["title_primary"], theme["accent"])}</text>'
             for i, ln in enumerate(r_lines)
         )
 
+        lt_svg = (
+            f'<text x="{lx + 24}" y="{box_y + 48}" font-family="{html.escape(font_name)}, sans-serif" '
+            f'font-size="26" font-weight="800" fill="{theme["danger"]}">{html.escape(left_title)}</text>'
+            if left_title else ""
+        )
+        rt_svg = (
+            f'<text x="{rx + 24}" y="{box_y + 48}" font-family="{html.escape(font_name)}, sans-serif" '
+            f'font-size="26" font-weight="800" fill="{theme["accent"]}">{html.escape(right_title)}</text>'
+            if right_title else ""
+        )
+
+        prob_svg = ""
+        if has_prob_bar:
+            total_p = float(left_pct) + float(right_pct)
+            bar_w = card_w - 56
+            bar_x = card_x + 28
+            bar_y = box_y + box_h + 18
+            lw = max(8, int(bar_w * (float(left_pct) / total_p)))
+            rw = max(8, bar_w - lw)
+            prob_svg = f"""
+  <rect x="{bar_x}" y="{bar_y}" width="{lw}" height="12" rx="6" fill="{theme['danger']}"/>
+  <rect x="{bar_x + lw + 4}" y="{bar_y}" width="{max(4, rw - 4)}" height="12" rx="6" fill="{theme['accent']}"/>"""
+
+        geek_hdr = ""
+        if typo_cfg.get("is_geek"):
+            geek_hdr = (
+                f'<circle cx="{card_x + 32}" cy="{card_y + 22}" r="5" fill="{theme["danger"]}"/>'
+                f'<circle cx="{card_x + 50}" cy="{card_y + 22}" r="5" fill="{theme["accent"]}"/>'
+                f'<circle cx="{card_x + 68}" cy="{card_y + 22}" r="5" fill="{theme["title_secondary"]}"/>'
+            )
+
         body_svg = f"""
-  <rect x="{card_x}" y="{card_y}" width="{card_w}" height="{card_h}" rx="28"
-        fill="{theme['card_bg']}" stroke="{theme['card_border']}" stroke-width="2" filter="url(#cardShadow)"/>
+  <rect x="{card_x}" y="{card_y}" width="{card_w}" height="{card_h}" rx="{r_outer}"
+        fill="{theme['card_bg']}" stroke="{theme['card_border']}" stroke-width="{bw}" filter="url(#cardShadow)"/>
+  {geek_hdr}
   {header_svg}
-  <rect x="{lx}" y="{box_y}" width="{col_w}" height="{box_h}" rx="18"
+  <rect x="{lx}" y="{box_y}" width="{col_w}" height="{box_h}" rx="{r_inner}"
         fill="{theme['danger_soft']}" stroke="{theme['danger_border']}" stroke-width="1.5"/>
-  <text x="{lx + 24}" y="{box_y + 48}" font-family="{html.escape(font_name)}, sans-serif"
-        font-size="26" font-weight="800" fill="{theme['danger']}">✕ {html.escape(str(c.get('left_title', '旧认知')))}</text>
+  {lt_svg}
   {l_svg}
-  <rect x="{rx}" y="{box_y}" width="{col_w}" height="{box_h}" rx="18"
+  <rect x="{rx}" y="{box_y}" width="{col_w}" height="{box_h}" rx="{r_inner}"
         fill="{theme['accent_soft']}" stroke="{theme['accent_border']}" stroke-width="1.5"/>
-  <text x="{rx + 24}" y="{box_y + 48}" font-family="{html.escape(font_name)}, sans-serif"
-        font-size="26" font-weight="800" fill="{theme['accent']}">✓ {html.escape(str(c.get('right_title', '硬核真相')))}</text>
-  {r_svg}"""
+  {rt_svg}
+  {r_svg}
+  {prob_svg}"""
 
     else:
-        # hook or conclusion card
+        # hook or conclusion text block
         lines = wrap_lines(subtitle_text, max_units_per_line=13.0) or [""]
         line_h = 72
         pad_y = 38
-        tag_h = 46 if layout == "conclusion" else 0
+        tag_h = 46 if card_tag else 0
         card_h = pad_y * 2 + tag_h + len(lines) * line_h
-        card_y = SAFE_BOTTOM_Y - card_h
+        card_y = compute_card_y(card_h, card_anchor)
 
-        tag_svg = ""
-        if layout == "conclusion":
-            tag_svg = (
-                f'<text x="{card_x + 56}" y="{card_y + 52}" font-family="{html.escape(font_name)}, sans-serif" '
-                f'font-size="25" font-weight="800" letter-spacing="1.5" fill="{theme["accent"]}">底层结论 · TAKEAWAY</text>'
+        if not typo_cfg["box_for_text_card"]:
+            # Editorial minimal: borderless centered/clean text with hairline accent instead of a heavy box
+            tag_svg = ""
+            if card_tag:
+                tag_svg = (
+                    f'<text x="540" y="{card_y + 38}" text-anchor="middle" font-family="{html.escape(font_name)}, sans-serif" '
+                    f'font-size="24" font-weight="800" letter-spacing="2" fill="{theme["accent"]}">{html.escape(card_tag)}</text>'
+                )
+            text_svg = ""
+            for idx, line in enumerate(lines):
+                ty = card_y + pad_y + tag_h + 48 + idx * line_h
+                spans = highlight_tspans(line, theme["title_primary"], theme["accent"])
+                text_svg += (
+                    f'<text x="540" y="{ty}" text-anchor="middle" font-family="{html.escape(font_name)}, sans-serif" '
+                    f'font-size="52" font-weight="900" letter-spacing="1.5" filter="url(#cardShadow)">{spans}</text>'
+                )
+            body_svg = f"""
+  <rect x="460" y="{card_y + 10}" width="160" height="4" rx="2" fill="{theme['accent']}"/>
+  {tag_svg}
+  {text_svg}"""
+        else:
+            tag_svg = ""
+            if card_tag:
+                tag_svg = (
+                    f'<text x="{card_x + 56}" y="{card_y + 52}" font-family="{html.escape(font_name)}, sans-serif" '
+                    f'font-size="25" font-weight="800" letter-spacing="1.5" fill="{theme["accent"]}">{html.escape(card_tag)}</text>'
+                )
+            text_x = card_x + (56 if typo_cfg["show_left_bar"] else 38)
+            bar_svg = (
+                f'<rect x="{card_x + 24}" y="{card_y + 28}" width="8" height="{card_h - 56}" rx="4" fill="{theme["accent"]}"/>'
+                if typo_cfg["show_left_bar"] else ""
             )
-
-        text_svg = ""
-        for idx, line in enumerate(lines):
-            ty = card_y + pad_y + tag_h + 52 + idx * line_h
-            spans = highlight_tspans(line, theme["title_primary"], theme["accent"])
-            text_svg += (
-                f'<text x="{card_x + 56}" y="{ty}" font-family="{html.escape(font_name)}, sans-serif" '
-                f'font-size="50" font-weight="900" letter-spacing="1">{spans}</text>'
-            )
-
-        body_svg = f"""
-  <rect x="{card_x}" y="{card_y}" width="{card_w}" height="{card_h}" rx="26"
-        fill="{theme['card_bg']}" stroke="{theme['card_border']}" stroke-width="2" filter="url(#cardShadow)"/>
-  <rect x="{card_x + 24}" y="{card_y + 28}" width="8" height="{card_h - 56}" rx="4" fill="{theme['accent']}"/>
+            text_svg = ""
+            for idx, line in enumerate(lines):
+                ty = card_y + pad_y + tag_h + 52 + idx * line_h
+                spans = highlight_tspans(line, theme["title_primary"], theme["accent"])
+                text_svg += (
+                    f'<text x="{text_x}" y="{ty}" font-family="{html.escape(font_name)}, sans-serif" '
+                    f'font-size="50" font-weight="900" letter-spacing="1">{spans}</text>'
+                )
+            body_svg = f"""
+  <rect x="{card_x}" y="{card_y}" width="{card_w}" height="{card_h}" rx="{r_outer}"
+        fill="{theme['card_bg']}" stroke="{theme['card_border']}" stroke-width="{bw}" filter="url(#cardShadow)"/>
+  {bar_svg}
   {tag_svg}
   {text_svg}"""
 
@@ -553,17 +910,18 @@ def build_card_layer_svg(
   <defs>
     <linearGradient id="botGrad" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="rgb({scrim})" stop-opacity="0"/>
-      <stop offset="100%" stop-color="rgb({scrim})" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="rgb({scrim})" stop-opacity="0.62"/>
     </linearGradient>
     <filter id="cardShadow" x="-15%" y="-15%" width="130%" height="140%">
-      <feDropShadow dx="0" dy="14" stdDeviation="20" flood-color="#000000" flood-opacity="0.48"/>
+      <feDropShadow dx="0" dy="14" stdDeviation="20" flood-color="#000000" flood-opacity="0.52"/>
     </filter>
   </defs>
-  <rect x="0" y="1220" width="{TARGET_W}" height="700" fill="url(#botGrad)"/>
+  <rect x="0" y="1140" width="{TARGET_W}" height="780" fill="url(#botGrad)"/>
   {body_svg}
 </svg>
 """
     svg_path.write_text(svg, encoding="utf-8")
+    return True
 
 
 def render_unit_with_staggered_overlays(
@@ -576,16 +934,18 @@ def render_unit_with_staggered_overlays(
     build_dir: Path,
     out_mp4: Path,
     theme: dict,
+    typo_cfg: dict,
+    pace_cfg: dict,
     font_name: str,
 ) -> float:
-    """Normalize Flow clip and composite staggered top + lower-middle SVG layers."""
+    """Normalize Flow clip and composite staggered 1/3-title + polymorphic card SVG layers."""
     info = probe_media(ffprobe_bin, raw_mp4)
     duration = info["duration"]
     has_audio = info["has_audio"]
 
     uid = unit["unit_id"]
     layout = unit.get("layout", "hook")
-    kicker = unit.get("kicker") or f"第{unit_index}幕"
+    kicker = (unit.get("kicker") or "").strip()
     headline = unit.get("headline", "")
 
     top_svg = build_dir / f"{uid}_top.svg"
@@ -593,35 +953,54 @@ def render_unit_with_staggered_overlays(
     card_svg = build_dir / f"{uid}_card.svg"
     card_png = build_dir / f"{uid}_card.png"
 
-    build_top_layer_svg(top_svg, unit_index, kicker, headline, theme, font_name)
+    build_top_layer_svg(top_svg, kicker, headline, theme, font_name)
     render_svg_to_png(rsvg_bin, top_svg, top_png)
 
-    build_card_layer_svg(card_svg, unit, theme, font_name)
+    has_card = build_card_layer_svg(card_svg, unit, theme, typo_cfg, font_name)
     render_svg_to_png(rsvg_bin, card_svg, card_png)
 
-    # Stagger Layer 2 entrance: 1.5s for evidence/contrast/conclusion with top headline, 0.25s for hook
-    card_delay = 1.50 if (layout in ("metrics", "contrast", "conclusion") and headline.strip() and duration >= 4.0) else 0.25
+    if layout in ("metrics", "contrast", "conclusion") and headline.strip() and duration >= 4.0:
+        card_delay = pace_cfg["card_delay"]
+    else:
+        card_delay = 0.22
+    slide_px = pace_cfg["slide_px"]
+    slide_dur = pace_cfg["slide_dur"]
 
-    filter_complex = (
-        f"[0:v]scale={TARGET_W}:{TARGET_H}:force_original_aspect_ratio=increase,"
-        f"crop={TARGET_W}:{TARGET_H},fps={TARGET_FPS},format=yuv420p[bg];"
-        f"[1:v]format=rgba,fade=t=in:st=0:d=0.30:alpha=1[top];"
-        f"[2:v]format=rgba,fade=t=in:st={card_delay:.2f}:d=0.32:alpha=1[card];"
-        f"[bg][top]overlay=x=0:y=0:shortest=1[bg1];"
-        f"[bg1][card]overlay=x=0:y='if(lt(t,{card_delay:.2f}), 44, if(lt(t,{card_delay + 0.35:.2f}), 44*(1-(t-{card_delay:.2f})/0.35)*(1-(t-{card_delay:.2f})/0.35), 0))':shortest=1,format=yuv420p[v]"
-    )
+    if has_card:
+        filter_complex = (
+            f"[0:v]scale={TARGET_W}:{TARGET_H}:force_original_aspect_ratio=increase,"
+            f"crop={TARGET_W}:{TARGET_H},fps={TARGET_FPS},format=yuv420p[bg];"
+            f"[1:v]format=rgba,fade=t=in:st=0:d=0.30:alpha=1[top];"
+            f"[2:v]format=rgba,fade=t=in:st={card_delay:.2f}:d={slide_dur:.2f}:alpha=1[card];"
+            f"[bg][top]overlay=x=0:y=0:shortest=1[bg1];"
+            f"[bg1][card]overlay=x=0:y='if(lt(t,{card_delay:.2f}), {slide_px}, if(lt(t,{card_delay + slide_dur:.2f}), {slide_px}*(1-(t-{card_delay:.2f})/{slide_dur:.2f})*(1-(t-{card_delay:.2f})/{slide_dur:.2f}), 0))':shortest=1,format=yuv420p[v]"
+        )
+        inputs = [
+            "-i", str(raw_mp4),
+            "-loop", "1", "-t", f"{duration:.3f}", "-i", str(top_png),
+            "-loop", "1", "-t", f"{duration:.3f}", "-i", str(card_png),
+        ]
+        anull_idx = "3"
+    else:
+        filter_complex = (
+            f"[0:v]scale={TARGET_W}:{TARGET_H}:force_original_aspect_ratio=increase,"
+            f"crop={TARGET_W}:{TARGET_H},fps={TARGET_FPS},format=yuv420p[bg];"
+            f"[1:v]format=rgba,fade=t=in:st=0:d=0.30:alpha=1[top];"
+            f"[bg][top]overlay=x=0:y=0:shortest=1,format=yuv420p[v]"
+        )
+        inputs = [
+            "-i", str(raw_mp4),
+            "-loop", "1", "-t", f"{duration:.3f}", "-i", str(top_png),
+        ]
+        anull_idx = "2"
 
-    cmd = [
-        ffmpeg_bin, "-y",
-        "-i", str(raw_mp4),
-        "-loop", "1", "-t", f"{duration:.3f}", "-i", str(top_png),
-        "-loop", "1", "-t", f"{duration:.3f}", "-i", str(card_png),
-    ]
+    cmd = [ffmpeg_bin, "-y", *inputs]
     if not has_audio:
         cmd.extend(["-f", "lavfi", "-t", f"{duration:.3f}", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000"])
-        map_audio = ["-map", "3:a:0"]
+        map_audio = ["-map", f"{anull_idx}:a:0"]
     else:
-        map_audio = ["-map", "0:a:0"]
+        filter_complex += ";[0:a:0]loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,aformat=sample_rates=48000:channel_layouts=stereo[a]"
+        map_audio = ["-map", "[a]"]
 
     cmd.extend([
         "-filter_complex", filter_complex,
@@ -636,14 +1015,66 @@ def render_unit_with_staggered_overlays(
     return duration
 
 
-def concat_units(ffmpeg_bin: str, unit_mp4s: list[Path], final_mp4: Path) -> None:
-    """Concatenate normalized unit clips into final_9x16.mp4."""
+def concat_units(
+    ffmpeg_bin: str,
+    unit_mp4s: list[Path],
+    unit_durations: list[float],
+    final_mp4: Path,
+    pace_cfg: dict | None = None,
+) -> None:
+    """Concatenate normalized unit clips with xfade + equal-power acrossfade and head/tail audio fades."""
+    pace = pace_cfg or PACE_CONFIGS["cinematic"]
     cmd = [ffmpeg_bin, "-y"]
     for p in unit_mp4s:
         cmd.extend(["-i", str(p)])
 
-    inputs_str = "".join(f"[{i}:v:0][{i}:a:0]" for i in range(len(unit_mp4s)))
-    filter_complex = f"{inputs_str}concat=n={len(unit_mp4s)}:v=1:a=1[v][a]"
+    n = len(unit_mp4s)
+    filters: list[str] = []
+
+    if n == 1:
+        dur = unit_durations[0]
+        tail_st = max(0.0, dur - TAIL_AUDIO_FADE_SEC)
+        filters.append(f"[0:v:0]fps={TARGET_FPS},format=yuv420p[v]")
+        if dur > HEAD_AUDIO_FADE_SEC + TAIL_AUDIO_FADE_SEC:
+            filters.append(
+                f"[0:a:0]afade=t=in:st=0:d={HEAD_AUDIO_FADE_SEC:.3f},"
+                f"afade=t=out:st={tail_st:.3f}:d={TAIL_AUDIO_FADE_SEC:.3f}[a]"
+            )
+        else:
+            filters.append("[0:a:0]acopy[a]")
+    else:
+        trans = min(pace["trans_dur"], min(unit_durations) * 0.25)
+        xfade_name = pace["xfade"]
+        for i in range(n):
+            filters.append(f"[{i}:v:0]settb=AVTB,fps={TARGET_FPS},format=yuv420p[v{i}]")
+
+        cum_dur = unit_durations[0]
+        prev_v = "v0"
+        prev_a = "0:a:0"
+        for i in range(1, n):
+            offset = max(0.0, cum_dur - trans)
+            out_v = "v" if i == n - 1 else f"vx{i}"
+            out_a = "a_cat" if i == n - 1 else f"ax{i}"
+            filters.append(
+                f"[{prev_v}][v{i}]xfade=transition={xfade_name}:duration={trans:.3f}:offset={offset:.3f}[{out_v}]"
+            )
+            filters.append(
+                f"[{prev_a}][{i}:a:0]acrossfade=d={trans:.3f}:c1=qsin:c2=qsin[{out_a}]"
+            )
+            cum_dur = cum_dur + unit_durations[i] - trans
+            prev_v = out_v
+            prev_a = out_a
+
+        tail_st = max(0.0, cum_dur - TAIL_AUDIO_FADE_SEC)
+        if cum_dur > HEAD_AUDIO_FADE_SEC + TAIL_AUDIO_FADE_SEC:
+            filters.append(
+                f"[a_cat]afade=t=in:st=0:d={HEAD_AUDIO_FADE_SEC:.3f},"
+                f"afade=t=out:st={tail_st:.3f}:d={TAIL_AUDIO_FADE_SEC:.3f}[a]"
+            )
+        else:
+            filters.append("[a_cat]acopy[a]")
+
+    filter_complex = ";".join(filters)
 
     cmd.extend([
         "-filter_complex", filter_complex,
@@ -669,9 +1100,10 @@ def render_cover(
     cover_out: Path,
     theme: dict,
     font_name: str,
+    cover_layout: str = "top_editorial",
 ) -> None:
     """Scale cover_raw to 1080x1920 and composite editorial SVG title overlay."""
-    build_cover_svg(svg_path, title, subtitle, eyebrow, theme, font_name)
+    build_cover_svg(svg_path, title, subtitle, eyebrow, theme, font_name, cover_layout=cover_layout)
     render_svg_to_png(rsvg_bin, svg_path, png_path)
 
     filter_complex = (
@@ -766,6 +1198,10 @@ def main() -> int:
     data = json.loads(script_json.read_text(encoding="utf-8"))
     visual_style = data.get("visual_style", "cinematic_surreal")
     theme = THEMES.get(visual_style, THEMES["cinematic_surreal"])
+    typo_name = data.get("typography_style") or STYLE_DEFAULT_TYPOGRAPHY.get(visual_style, "editorial_minimal")
+    typo_cfg = TYPOGRAPHY_STYLES.get(typo_name, TYPOGRAPHY_STYLES["editorial_minimal"])
+    pace_name = data.get("pace") or STYLE_DEFAULT_PACE.get(visual_style, "cinematic")
+    pace_cfg = PACE_CONFIGS.get(pace_name, PACE_CONFIGS["cinematic"])
 
     units = data.get("units", [])
     auto_ingest_random_raws(day_dir, units, ffmpeg_bin)
@@ -777,6 +1213,8 @@ def main() -> int:
         "day_dir": str(day_dir),
         "build_dir": str(build_dir),
         "visual_style": visual_style,
+        "typography_style": typo_name,
+        "pace": pace_name,
     }
 
     if not args.skip_video:
@@ -786,6 +1224,7 @@ def main() -> int:
             return 1
 
         sub_mp4s: list[Path] = []
+        unit_durs: list[float] = []
         for idx, unit in enumerate(units, start=1):
             uid = unit["unit_id"]
             raw_mp4 = day_dir / uid / f"{uid}_raw.mp4"
@@ -803,6 +1242,8 @@ def main() -> int:
                 build_dir=build_dir,
                 out_mp4=sub_mp4,
                 theme=theme,
+                typo_cfg=typo_cfg,
+                pace_cfg=pace_cfg,
                 font_name=args.font,
             )
             if unit_dur > MAX_UNIT_DURATION_SEC:
@@ -811,9 +1252,10 @@ def main() -> int:
                     file=sys.stderr,
                 )
             sub_mp4s.append(sub_mp4)
+            unit_durs.append(unit_dur)
 
         final_mp4 = day_dir / "final_9x16.mp4"
-        concat_units(ffmpeg_bin, sub_mp4s, final_mp4)
+        concat_units(ffmpeg_bin, sub_mp4s, unit_durs, final_mp4, pace_cfg=pace_cfg)
         final_info = probe_media(ffprobe_bin, final_mp4)
         result["final_video"] = str(final_mp4)
         result["unit_count"] = len(sub_mp4s)
@@ -847,6 +1289,7 @@ def main() -> int:
             cover_out=cover_out,
             theme=theme,
             font_name=args.font,
+            cover_layout=cover_cfg.get("layout", "top_editorial"),
         )
         result["final_cover"] = str(cover_out)
 
